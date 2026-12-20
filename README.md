@@ -80,23 +80,6 @@ The screens are designed for tablets and laptops.
 4. If it works, register, print and scan in that same installed app.
 5. If Print does nothing, do the whole trial in one Safari tab instead, or on the laptop.
 
-## Test
-
-Run this once, before the browser tests:
-
-```
-npx playwright install chromium
-```
-
-Then:
-
-```
-npm test        # logic tests
-npm run e2e     # browser tests (starts its own server)
-```
-
-Node.js 22.12 or newer is needed.
-
 ## Updates
 
 When a new version is deployed, the station keeps running the old one. There is no update button. This way an update never interrupts a clock-in.

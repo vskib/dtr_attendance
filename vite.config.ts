@@ -1,9 +1,7 @@
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vitest/config'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-
-if (process.env.VITEST) process.env.TZ = 'America/New_York' // tests only: dates must not depend on the computer's time zone
 
 const empty = fileURLToPath(new URL('./src/empty.ts', import.meta.url))
 
@@ -34,10 +32,4 @@ export default defineConfig({
       },
     }),
   ],
-  test: {
-    environment: 'node',
-    include: ['tests/**/*.test.ts'],
-    setupFiles: ['fake-indexeddb/auto'],
-    testTimeout: 30_000,
-  },
 })

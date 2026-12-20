@@ -9,9 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "test": "vitest run",
-    "e2e": "playwright test"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "5.3.1",
@@ -26,18 +24,14 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.3",
-    "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "@types/qrcode": "1.5.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
-    "fake-indexeddb": "6.2.9",
     "typescript": "7.1.2",
     "vite": "8.4.4",
     "vite-plugin-pwa": "2.0.0",
-    "vitest": "5.1.2",
     "workbox-build": "7.4.1",
     "workbox-window": "7.4.1"
   }

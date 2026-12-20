@@ -12,7 +12,7 @@
 
 ## Not tested
 
-Everything here compiles and builds. The app code for these phases has no tests and has not been tried. The role database file has tests; the upload file has only been loaded twice into a local Postgres, so the upload itself has never run. The DTR PDF has not been looked at. The security review of the database files is not complete.
+Everything here compiles and builds. The app code for these phases has not been tried. The automated tests were later removed from the project. The upload database file has only been loaded twice into a local Postgres, so the upload itself has never run. The DTR PDF has not been looked at. The security review of the database files is not complete.
 
 ## Choices made
 
