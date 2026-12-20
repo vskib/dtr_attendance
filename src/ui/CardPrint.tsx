@@ -28,9 +28,9 @@ export function IdCard({ person, qr }: { person: Person; qr: string }) {
   )
 }
 
-export function PrintButton() {
+export function PrintButton({ primary }: { primary?: boolean }) {
   return (
-    <button type="button" className="btn" onClick={() => window.print()}>
+    <button type="button" className={primary ? 'btn primary' : 'btn'} onClick={() => window.print()}>
       <Printer />
       Print
     </button>

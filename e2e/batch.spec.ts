@@ -32,6 +32,11 @@ async function printBatch(page: Page, count: number) {
   await expect(cards(page)).toHaveCount(count)
 }
 
+async function finishBatch(page: Page) {
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Yes, finish' }).click()
+}
+
 /** The size in mm of every page of the PDF. The page size comes from the CSS. */
 async function pdfPages(page: Page): Promise<{ w: number; h: number }[]> {
   const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1')
@@ -49,39 +54,109 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'People' })).toBeVisible()
 })
 
-test('only the two selected people get new cards, and each QR is the active card of its person', async ({ page }) => {
-  await seed(page, ['Ana Reyes', 'Berto Cruz', 'Carla Santos'])
+test('12 of 13 people get new cards, and on both pages each QR is the active card of the person named on it', async ({ page }) => {
+  const left = 'Person 07'
+  await seed(page, numbered(13))
   await expect(page.getByRole('button', { name: /^Print cards/ })).toHaveCount(0)
-  await pick(page, 'Carla Santos').check()
-  await pick(page, 'Ana Reyes').check()
-  await printBatch(page, 2)
-  await expect(page.getByText('2 cards', { exact: true })).toBeVisible()
-  await expect(page.getByText('Print at 100% scale on A4.')).toBeVisible()
+  await page.getByLabel('Select all').check()
+  await pick(page, left).uncheck()
+  await printBatch(page, 12)
+  await expect(page.getByText('12 cards', { exact: true })).toBeVisible()
+  await expect(page.getByText('Use A4 paper, not Letter. Print at 100% scale.')).toBeVisible()
+  await expect(page.getByText('Old cards no longer work. Check the printed cards before you press Done.')).toBeVisible()
   await expect(page.getByTestId('temp-pin')).toHaveCount(0)
   await expect(page.getByText('Temporary PIN')).toHaveCount(0)
+  await expect(page.getByTestId('sheet')).toHaveCount(2)
 
   const people = await idbAll(page, 'people')
   const all = await idbAll(page, 'cards')
   const cardsOf = (name: string) => all.filter((c) => c.personId === people.find((p) => p.name === name)!.id)
   const tokens: string[] = []
-  for (const [i, name] of ['Ana Reyes', 'Carla Santos'].entries()) {
-    await expect(cards(page).nth(i)).toContainText(name)
+  for (const [i, name] of numbered(13).filter((n) => n !== left).entries()) {
+    await expect(cards(page).nth(i).getByRole('heading')).toHaveText(name)
     const token = await decodeQr(page, cards(page).nth(i))
     tokens.push(token)
     expect(cardsOf(name)).toHaveLength(2)
     expect(cardsOf(name).filter((c) => c.revokedAtUtc === null).map((c) => c.tokenHash)).toEqual([sha256(token)])
   }
-  expect(cardsOf('Berto Cruz')).toMatchObject([{ revokedAtUtc: null }])
+  expect(cardsOf(left)).toMatchObject([{ revokedAtUtc: null }])
   const audit = await idbAll(page, 'audit')
-  expect(audit.filter((a) => a.action === 'card_reissued')).toMatchObject([{ reason: 'New design' }, { reason: 'New design' }])
+  expect(audit.filter((a) => a.action === 'card_reissued').map((a) => a.reason)).toEqual(Array(12).fill('New design'))
 
   const stored = JSON.stringify([await page.evaluate(() => [{ ...localStorage }, { ...sessionStorage }, location.href]), all, audit])
   for (const token of tokens) expect(stored).not.toContain(token)
+})
 
-  await page.getByRole('button', { name: 'Done' }).click()
-  await expect(page.getByRole('heading', { name: 'People' })).toBeVisible()
+test('Done asks first: Go back or Esc keeps the same cards, Yes returns to the list with nothing ticked', async ({ page }) => {
+  await seed(page, ['Ana Reyes', 'Berto Cruz'])
+  await page.getByLabel('Select all').check()
+  await printBatch(page, 2)
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toHaveClass(/primary/)
+  const done = page.getByRole('button', { name: 'Done' })
+  await expect(done).not.toHaveClass(/primary/)
+  const tokens = async () => [await decodeQr(page, cards(page).nth(0)), await decodeQr(page, cards(page).nth(1))]
+  const before = await tokens()
+
+  const dialog = page.getByRole('dialog', { name: 'Did all 2 cards print correctly?' })
+  await done.click()
+  await expect(dialog.getByText('After this, these cards cannot be printed again.')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Go back' })).toBeFocused()
+  await page.evaluate(() => (location.hash = '#/')) // leaving stays refused while the dialog is open
+  await expect(page.getByText('Press Done first. This cannot be shown again.')).toBeVisible()
+  await expect(dialog).toBeVisible()
+  expect(new URL(page.url()).hash).toBe('#/officer')
+  await dialog.getByRole('button', { name: 'Go back' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(done).toBeFocused()
+  expect(await tokens()).toEqual(before)
+
+  await done.click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  expect(await tokens()).toEqual(before)
+  expect(await idbAll(page, 'cards')).toHaveLength(4)
+
+  await finishBatch(page)
+  await expect(page.getByRole('heading', { name: 'People' })).toBeFocused()
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Print cards/ })).toHaveCount(0)
+})
+
+test('the dialog names everyone selected and says who the search hides', async ({ page }) => {
+  await seed(page, ['Ana Reyes', 'Berto Cruz', 'Carla Santos', 'Dina Lopez'])
+  await page.getByLabel('Select all').check()
+  await pick(page, 'Dina Lopez').uncheck()
+  const dialog = page.getByRole('dialog')
+  const open = async (search: string) => {
+    await page.getByLabel('Search by name').fill(search)
+    await page.getByRole('button', { name: 'Print cards (3)' }).click()
+  }
+  await open('r') // Ana Reyes, Berto Cruz and Carla Santos all match
+  await expect(dialog.getByLabel('Reason')).toBeFocused()
+  await expect(dialog.getByRole('listitem')).toHaveText([/^Ana Reyes.*Clerk$/, /^Berto Cruz.*Clerk$/, /^Carla Santos.*Clerk$/])
+  await expect(dialog.getByText('shown in your search')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+
+  await open('a') // also finds Dina Lopez; only Berto Cruz is hidden
+  await expect(dialog.getByText('1 is not shown in your search.')).toBeVisible()
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Berto Cruz' })).toContainText('Not in search')
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Ana Reyes' })).not.toContainText('Not in search')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+
+  await open('ana')
+  await expect(dialog.getByText('2 are not shown in your search.')).toBeVisible()
+})
+
+test('a single New card unticks that person only', async ({ page }) => {
+  await seed(page, ['Ana Reyes', 'Berto Cruz'])
+  await page.getByLabel('Select all').check()
+  await page.getByRole('listitem').filter({ hasText: 'Ana Reyes' }).getByRole('button', { name: 'New card' }).click()
+  await page.getByLabel('Reason').fill('Lost card')
+  await page.getByRole('dialog').getByRole('button', { name: 'New card' }).click()
+  await expect(page.getByRole('heading', { name: 'Card ready' })).toBeVisible()
+  await page.getByRole('button', { name: 'Done' }).click() // no second question for a single card
+  await expect(pick(page, 'Ana Reyes')).not.toBeChecked()
+  await expect(pick(page, 'Berto Cruz')).toBeChecked()
 })
 
 test('Select all picks only the rows shown, the selection survives a new search, and Clear empties it', async ({ page }) => {
@@ -139,7 +214,7 @@ test('a double click issues once; leaving is refused while saving and until Done
   await expect(cards(page)).toHaveCount(2)
   await page.close({ runBeforeUnload: true })
   await expect.poll(() => asked).toEqual(['beforeunload'])
-  await page.getByRole('button', { name: 'Done' }).click()
+  await finishBatch(page)
   await page.getByRole('link', { name: 'Back to station' }).click()
   await expect(page.getByRole('link', { name: 'Officer' })).toBeVisible()
 })
@@ -162,7 +237,8 @@ test('when one QR cannot be made, Print is not offered', async ({ page }) => {
   await submit(page).click()
   await expect(page.getByText('Some QR codes could not be made. Press Done, then print the cards again.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Print', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Done' })).toBeVisible()
+  await page.getByRole('button', { name: 'Done' }).click() // nothing to print, so nothing to ask
+  await expect(page.getByRole('heading', { name: 'People' })).toBeVisible()
 })
 
 test('12 cards print on exactly 2 A4 pages, each card 85.6 x 54 mm and whole on its page', async ({ page }) => {
@@ -197,7 +273,8 @@ test('12 cards print on exactly 2 A4 pages, each card 85.6 x 54 mm and whole on 
     const right = (await own.nth(1).boundingBox())!
     expect(Math.abs(left.x - sheet.x - (sheet.x + sheet.width - right.x - right.width))).toBeLessThan(1) // centered
   }
-  await expect(page.getByText('Print at 100% scale on A4.')).toBeHidden()
+  await expect(page.getByText('Print at 100% scale')).toBeHidden()
+  await expect(page.getByText('Old cards no longer work.')).toBeHidden()
 })
 
 test('10 cards print on exactly 1 A4 page', async ({ page }) => {
@@ -214,6 +291,9 @@ test('a single card still prints on one 85.6 x 54 mm page, also after a batch', 
   await pick(page, 'Ana Reyes').check()
   await printBatch(page, 1)
   await page.getByRole('button', { name: 'Done' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Did the card print correctly?' })
+  await expect(dialog.getByText('After this, this card cannot be printed again.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Yes, finish' }).click()
   await register(page, 'Maria Santos', 'Clerk')
   await expect(cards(page).locator('svg')).toBeVisible()
   const pages = await pdfPages(page)

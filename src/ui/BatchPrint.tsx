@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { Person } from '../core/db'
 import { IdCard, makeQr, PrintButton } from './CardPrint'
+import { Modal } from './Dialogs'
 import type { IssuedCard } from './types'
 
 const PER_PAGE = 10 // 2 columns by 5 rows on A4
@@ -10,6 +11,32 @@ export const batchNote = (n: number) =>
   n === 1
     ? '1 person will get a new card. Their old card will stop working. The PIN stays the same.'
     : `${n} people will get a new card. Their old cards will stop working. PINs stay the same.`
+
+export interface BatchPerson { person: Person; hidden: boolean } // hidden: the search does not show this person
+
+/** Everyone whose card will be replaced, shown in the reason dialog. */
+export function BatchPeople({ people }: { people: BatchPerson[] }) {
+  const hidden = people.filter((p) => p.hidden).length
+  return (
+    <>
+      {hidden > 0 && (
+        <p className="hidden-count">{hidden === 1 ? '1 is not shown in your search.' : `${hidden} are not shown in your search.`}</p>
+      )}
+      {/* focusable, so the keyboard can scroll it */}
+      <ul className="batch-people" tabIndex={0} aria-label="People who will get a new card">
+        {people.map((p) => (
+          <li key={p.person.id}>
+            <div>
+              <strong>{p.person.name}</strong>
+              <p>{p.person.position}</p>
+            </div>
+            {p.hidden && <span className="tag">Not in search</span>}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
 
 /** "Select all" for the rows shown by the search, and the buttons for everyone selected, shown or not. */
 export function SelectionBar(props: {
@@ -51,10 +78,36 @@ export function SelectionBar(props: {
   )
 }
 
-/** The new cards of a batch, 10 to an A4 page. `children` are more buttons beside Print. */
-export function BatchPrint({ cards, children }: { cards: IssuedCard[]; children: ReactNode }) {
+/** Asked before the cards are gone for good. Esc means Go back. */
+function FinishDialog({ count, onBack, onFinish }: { count: number; onBack: () => void; onFinish: () => void }) {
+  const titleId = useId()
+  return (
+    <Modal titleId={titleId} busy={false} onClose={onBack}>
+      <h2 id={titleId}>{count === 1 ? 'Did the card print correctly?' : `Did all ${count} cards print correctly?`}</h2>
+      <p>{count === 1 ? 'After this, this card cannot be printed again.' : 'After this, these cards cannot be printed again.'}</p>
+      <div className="actions">
+        <button type="button" className="btn primary" autoFocus onClick={onBack}>
+          Go back
+        </button>
+        <button type="button" className="btn" onClick={onFinish}>
+          Yes, finish
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+/** The new cards of a batch, 10 to an A4 page. */
+export function BatchPrint({ cards, onDone }: { cards: IssuedCard[]; onDone: () => void }) {
   const [qrs, setQrs] = useState<string[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const done = useRef<HTMLButtonElement>(null)
+  const wasAsking = useRef(false)
+  useEffect(() => {
+    if (wasAsking.current && !asking) done.current?.focus()
+    wasAsking.current = asking
+  }, [asking])
   useEffect(() => {
     let current = true
     setFailed(false)
@@ -79,8 +132,10 @@ export function BatchPrint({ cards, children }: { cards: IssuedCard[]; children:
           <p>{cards.length === 1 ? '1 card' : `${cards.length} cards`}</p>
         </div>
         <div className="actions">
-          {qrs && !failed && <PrintButton />}
-          {children}
+          {qrs && !failed && <PrintButton primary />}
+          <button type="button" className="btn" ref={done} onClick={() => (failed ? onDone() : setAsking(true))}>
+            Done
+          </button>
         </div>
       </div>
       {failed ? (
@@ -89,7 +144,8 @@ export function BatchPrint({ cards, children }: { cards: IssuedCard[]; children:
         </p>
       ) : (
         <>
-          <p className="hint no-print">Print at 100% scale on A4.</p>
+          <p className="batch-warning no-print">Old cards no longer work. Check the printed cards before you press Done.</p>
+          <p className="hint no-print">Use A4 paper, not Letter. Print at 100% scale.</p>
           <div className="sheets">
             {pages.map((page) => (
               <div key={page[0].person.id} className="sheet" data-testid="sheet">
@@ -101,6 +157,7 @@ export function BatchPrint({ cards, children }: { cards: IssuedCard[]; children:
           </div>
         </>
       )}
+      {asking && <FinishDialog count={cards.length} onBack={() => setAsking(false)} onFinish={onDone} />}
     </section>
   )
 }

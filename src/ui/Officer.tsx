@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Mutable
 import type { AppDb, Person } from '../core/db'
 import { listPeople, reissueCard, reissueCards, resetPin, unlock } from '../core/people'
 import { AddPerson } from './AddPerson'
-import { BatchPrint, batchNote, SelectionBar } from './BatchPrint'
+import { BatchPeople, BatchPrint, batchNote, SelectionBar, type BatchPerson } from './BatchPrint'
 import { CardPrint, TempPin } from './CardPrint'
 import { CheckDialog, ReasonDialog } from './Dialogs'
 import { LockKeyhole, Plus, TriangleAlert } from './icons'
@@ -19,7 +19,7 @@ const REASON_TEXT = {
 const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', busy: 'Please wait until this is saved.' }
 
 type Row = { person: Person; locked: boolean }
-type Dialog = { kind: 'newCard' | 'resetPin' | 'unlock'; person: Person } | { kind: 'batch'; people: Person[] } | { kind: 'check' } | null
+type Dialog = { kind: 'newCard' | 'resetPin' | 'unlock'; person: Person } | { kind: 'batch'; people: BatchPerson[] } | { kind: 'check' } | null
 
 function Done({ onDone }: { onDone: () => void }) {
   return (
@@ -125,10 +125,11 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
   async function perform(d: Exclude<Dialog, null | { kind: 'check' }>, reason: string) {
     const now = new Date()
     if (d.kind === 'batch') {
-      const cards = await reissueCards(db, d.people.map((p) => p.id), reason, now)
+      const cards = await reissueCards(db, d.people.map((p) => p.person.id), reason, now)
       setScreen({ kind: 'batch', cards })
     } else if (d.kind === 'newCard') {
       const { token } = await reissueCard(db, d.person.id, reason, now)
+      if (selected.has(d.person.id)) toggle(d.person.id) // this card is already replaced
       setScreen({ kind: 'card', person: d.person, token })
     } else if (d.kind === 'resetPin') {
       const { tempPin } = await resetPin(db, d.person.id, reason, now)
@@ -172,14 +173,13 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
     )
   } else if (screen.kind === 'batch') {
     content = (
-      <BatchPrint cards={screen.cards}>
-        <Done
-          onDone={() => {
-            setSelected(new Set())
-            finish()
-          }}
-        />
-      </BatchPrint>
+      <BatchPrint
+        cards={screen.cards}
+        onDone={() => {
+          setSelected(new Set())
+          finish()
+        }}
+      />
     )
   } else if (screen.kind === 'pin') {
     content = (
@@ -230,7 +230,10 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
             shown={shown.map((r) => r.person)}
             selected={selected}
             onSelect={setSelected}
-            onPrint={() => openDialog({ kind: 'batch', people: rows.filter((r) => selected.has(r.person.id)).map((r) => r.person) })}
+            onPrint={() => {
+              const people = rows.filter((r) => selected.has(r.person.id)).map((r) => ({ person: r.person, hidden: !shown.includes(r) }))
+              openDialog({ kind: 'batch', people })
+            }}
           />
         )}
         <ul>
@@ -296,7 +299,9 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
           perform={(reason) => perform(dialog, reason)}
           onBusy={onBusy}
           onClose={closeDialog}
-        />
+        >
+          <BatchPeople people={dialog.people} />
+        </ReasonDialog>
       )}
       {dialog && dialog.kind !== 'check' && dialog.kind !== 'batch' && (
         <ReasonDialog

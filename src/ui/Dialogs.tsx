@@ -38,16 +38,20 @@ export function ReasonDialog(props: {
   title: string
   person?: Person
   note?: string
+  children?: ReactNode // shown above the reason
   perform: (reason: string) => Promise<void>
   onClose: () => void
   onBusy: (busy: boolean) => void
 }) {
-  const { title, person, note, perform, onClose, onBusy } = props
+  const { title, person, note, children, perform, onClose, onBusy } = props
   const titleId = useId()
   const fieldId = useId()
   const [reason, setReason] = useState('')
   const [blank, setBlank] = useState(false)
   const { run, busy, error } = useAction(onBusy)
+  // after the dialog opens, which focuses its first control: that can be the list in `children`
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => field.current?.focus(), [])
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -62,10 +66,11 @@ export function ReasonDialog(props: {
         <h2 id={titleId}>{title}</h2>
         {person && <h3>{person.name}</h3>}
         {note && <p>{note}</p>}
+        {children}
         <label htmlFor={fieldId}>Reason</label>
         <input
           id={fieldId}
-          autoFocus
+          ref={field}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           aria-invalid={blank}
