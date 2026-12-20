@@ -4,7 +4,7 @@ import { listPeople, reissueCard, resetPin, unlock } from '../core/people'
 import { AddPerson } from './AddPerson'
 import { CardPrint, TempPin } from './CardPrint'
 import { CheckDialog, ReasonDialog } from './Dialogs'
-import { LockKeyhole, Plus, Printer, TriangleAlert } from './icons'
+import { LockKeyhole, Plus, TriangleAlert } from './icons'
 import { typeLabel, type Screen } from './types'
 
 /** Why leaving the officer page is refused: a one-time card or PIN is on screen, or a save is running. */
@@ -20,14 +20,11 @@ const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', 
 type Row = { person: Person; locked: boolean }
 type Dialog = { kind: 'newCard' | 'resetPin' | 'unlock'; person: Person } | { kind: 'check' } | null
 
-function Done({ onDone, children }: { onDone: () => void; children?: ReactNode }) {
+function Done({ onDone }: { onDone: () => void }) {
   return (
-    <div className="actions no-print">
-      {children}
-      <button type="button" className="btn primary" onClick={onDone}>
-        Done
-      </button>
-    </div>
+    <button type="button" className="btn primary" onClick={onDone}>
+      Done
+    </button>
   )
 }
 
@@ -157,13 +154,9 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
     content = (
       <section className="panel admin">
         <h1 tabIndex={-1} className="page-title no-print">Card ready</h1>
-        <CardPrint person={screen.person} token={screen.token} tempPin={screen.tempPin} />
-        <Done onDone={finish}>
-          <button type="button" className="btn" onClick={() => window.print()}>
-            <Printer />
-            Print
-          </button>
-        </Done>
+        <CardPrint person={screen.person} token={screen.token} tempPin={screen.tempPin}>
+          <Done onDone={finish} />
+        </CardPrint>
       </section>
     )
   } else if (screen.kind === 'pin') {
@@ -177,7 +170,9 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
           </div>
           <TempPin pin={screen.tempPin} />
         </div>
-        <Done onDone={finish} />
+        <div className="actions">
+          <Done onDone={finish} />
+        </div>
       </section>
     )
   } else {

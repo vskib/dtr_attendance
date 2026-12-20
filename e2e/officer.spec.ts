@@ -446,6 +446,8 @@ test.describe('one-time card and PIN', () => {
     await register(page, 'Maria Santos', 'Clerk')
     await expect(page.getByText('The QR code could not be made. Press Done, then use New card.')).toBeVisible()
     await expect(page.getByTestId('id-card').locator('svg')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Print' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Done' })).toBeVisible()
   })
 
   test('focus goes to the new heading and back to the button that opened a dialog', async ({ page }) => {
