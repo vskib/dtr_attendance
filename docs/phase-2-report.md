@@ -1,12 +1,18 @@
-# Duty schedule report
+# Phase 2 report: duty schedule, special days, undertime and DTR
 
 For the owner and whoever runs the hall station. It follows the [phase 1 report](phase-1-report.md). The rules are in the [design](superpowers/specs/2026-12-20-duty-schedule-design.md).
+
+## Read this first
+
+**Special days, undertime and the PDF have had no automated tests and no review.** They were written last, under a usage limit, and only checked to compile (`npx tsc --noEmit`). Check every figure by hand against the scans before anyone relies on a DTR. The wording and layout of the PDF must also be compared with the barangay's own copy of the form (the general CSC Form 48 was used).
 
 ## Files created or changed
 
 - Logic: `src/core/schedule.ts` (weekly duty, one-day changes, notes), `dayResult.ts` (late, early, absent, missing), `dayList.ts` (everyone's day), `attendance.ts` (which time a scan fills), `db.ts` (three new tables; old data is kept).
 - Screens: `src/ui/` (schedule form, attendance list, Change duty, Note, and the extra line at the station).
 - Tests: `tests/` (logic) and `e2e/` (browser).
+- Special days: `src/core/specialDays.ts` (holiday, leave, field duty; the newest entry counts).
+- DTR: `src/core/dtr.ts` (one person's month), `dtrSettings.ts` (which types get DTRs, audit rows), `src/ui/DtrScreen.tsx`, `src/ui/dtrPdf.ts` (Form 48; loaded only when you press Make PDF).
 - Docs: this report, the design, and the README.
 
 ## What was implemented
@@ -17,6 +23,17 @@ For the owner and whoever runs the hall station. It follows the [phase 1 report]
 - **Change duty.** Give someone duty on one date, or take it off, with a reason. The reason shows in the list.
 - **Note.** One short note for a person's day.
 - Schedules, changes and notes are only ever added, never erased. Each one is also written to the officer's action log.
+
+## DTR and Form 48
+
+- **DTR** tab on the Officer page. Choose a month, the types that get a DTR (remembered), and tick people. A name opens a preview of the same rows the PDF prints.
+- **Make PDF (N)** downloads `DTR-2026-12.pdf`, or `DTR-2026-12-<name>.pdf` for one person. It writes one audit row per person. A month that is not over cannot be printed.
+- One A4 page per person with two identical copies side by side.
+- Undertime is late arrival plus early departure, in whole minutes, against the duty in force on that date. A past duty day with no scans prints "Absent" and adds nothing. A block with no scans adds its full length. A block with one scan is marked `*` and adds nothing for the missing side.
+- With only morning scans, where the AM departure is at or after the afternoon block's start, that departure counts as the end of the day.
+- Holiday, Leave and Field duty days are never absent and have no undertime. Their scans still print, with the word.
+- Signature, "In Charge" and "Date approved" lines are blank. Nothing is printed as approved (phase 3).
+- The PDF library is a separate file, kept for offline use. It was not tried offline.
 
 ## How to run it
 
@@ -30,7 +47,7 @@ Start the app as the `README.md` says. Then, on the **Officer** page:
 
 ## Test commands
 
-`npm test` (logic) and `npm run e2e` (browser).
+`npm test` (logic) and `npm run e2e` (browser). They cover the duty schedule and attendance list only, not special days, undertime or the PDF.
 
 ## Errors or unfinished work
 
@@ -44,13 +61,14 @@ Known limits:
 - On a day with no duty, someone who works only the afternoon has two times, PM arrival and PM departure. Assign a substitute for a split evening duty before they scan.
 - Duty cannot cross midnight.
 - The open list does not update by itself. It is read again when you change the day, save something, or come back to the page.
+- On a special day that also has four scans, the word may not print if every time cell is used.
 - Schedules and notes are kept only on this device, as all records are, with no backup.
 
 Not tested: a real iPhone or tablet, Safari, Firefox, a real screen reader, and the hall's own device. The limits of phase 1 still apply.
 
 ## Did the tests pass
 
-Final run (Dec 20, 2026):
+This is the run for the duty schedule, before special days, undertime and the PDF were added (Dec 20, 2026). It does not cover them, and the tests were not run again after.
 
 ```
  Test Files  10 passed (10)

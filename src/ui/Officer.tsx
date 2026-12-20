@@ -5,6 +5,7 @@ import { AddPerson } from './AddPerson'
 import { Attendance } from './Attendance'
 import { BatchPeople, BatchPrint, batchNote } from './BatchPrint'
 import { CardPrint, TempPin } from './CardPrint'
+import { DtrScreen } from './DtrScreen'
 import { CheckDialog, ReasonDialog } from './Dialogs'
 import { TriangleAlert } from './icons'
 import { PeopleList, type Dialog, type Row } from './PeopleList'
@@ -22,7 +23,7 @@ const REASON_TEXT = {
 }
 const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', busy: 'Please wait until this is saved.' }
 
-const TABS = [{ kind: 'list', label: 'People' }, { kind: 'attendance', label: 'Attendance' }] as const
+const TABS = [{ kind: 'list', label: 'People' }, { kind: 'attendance', label: 'Attendance' }, { kind: 'dtr', label: 'DTR' }] as const
 
 function Done({ onDone }: { onDone: () => void }) {
   return (
@@ -183,6 +184,8 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
         </div>
       </section>
     )
+  } else if (screen.kind === 'dtr') {
+    content = <DtrScreen db={db} onBusy={onBusy} />
   } else if (screen.kind === 'attendance') {
     content = <Attendance db={db} onBusy={onBusy} />
   } else {
@@ -209,7 +212,7 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
           Back to station
         </a>
       </div>
-      {(screen.kind === 'list' || screen.kind === 'attendance') && (
+      {(screen.kind === 'list' || screen.kind === 'attendance' || screen.kind === 'dtr') && (
         <nav className="tabs" aria-label="Officer screens">
           {TABS.map(({ kind, label }) => (
             <button key={kind} type="button" className="btn" aria-current={screen.kind === kind ? 'page' : undefined} onClick={() => setScreen({ kind })}>

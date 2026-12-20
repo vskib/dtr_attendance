@@ -310,3 +310,10 @@ h1:focus { outline: none; }
   .sheet:not(:last-child) { break-after: page; }
   .sheet .id-card { max-width: none; outline: 0.2mm solid #77716b; }
 }
+
+.dtr-month, .dtr-types { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
+.dtr-types { border: 0; padding: 0; }
+.dtr-person { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+.dtr-preview { overflow-x: auto; margin-top: 20px; }
+.dtr-preview table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.dtr-preview th, .dtr-preview td { border: 1px solid #d6d3d1; padding: 4px 8px; text-align: center; }

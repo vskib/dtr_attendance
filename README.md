@@ -52,7 +52,11 @@ Try it with one made-up person first. Two people with the same name and position
 2. Press **Attendance** to see a day: who is on time, late, absent, or working outside their regular schedule.
 3. **Change duty** gives or removes duty for one date, with a reason. **Note** adds a short note to a person's day.
 
-A day off never stops a scan. More in the [duty schedule report](docs/duty-schedule-report.md).
+A day off never stops a scan. More in the [phase 2 report](docs/phase-2-report.md).
+
+## Monthly DTR (Form 48)
+
+Press **DTR** on the Officer page, choose a month and people, then **Make PDF**. Each person gets an A4 page with two copies of the form. Special days, undertime and the PDF have had no automated tests and no review: check the figures by hand and compare the layout with the barangay's own form. Signature and approval lines are left blank.
 
 ## Station device
 
