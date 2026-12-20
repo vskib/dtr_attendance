@@ -74,3 +74,10 @@ update public.staff_roles set active = false where role = 'approver' and user_id
 You should see one row with `false`.
 
 Every role change is kept in the `role_history` table, which you can read under **Table Editor**. An empty `changed_by` means the change was made here in Supabase, not in the app.
+
+## 6. Keep a copy of the records (phase 4)
+
+1. Run [`migrations/0002_sync.sql`](migrations/0002_sync.sql) in the SQL Editor. You should see **Success. No rows returned**.
+2. Under **Authentication > Users**, add one more user for the hall device, with **Auto Confirm User** ticked. Use a strong password that no person uses.
+3. Run [`queries/make_station.sql`](queries/make_station.sql) with that email. You should see one row.
+4. In the app, open **Officer > Backup**, and sign the device in with that email and password once.

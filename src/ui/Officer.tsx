@@ -5,6 +5,7 @@ import { listPeople, reissueCard, reissueCards, resetPin, unlock } from '../core
 import { AddPerson } from './AddPerson'
 import { Approvals } from './Approvals'
 import { Attendance } from './Attendance'
+import { Backup } from './Backup'
 import { BatchPeople, BatchPrint, batchNote } from './BatchPrint'
 import { CardPrint, TempPin } from './CardPrint'
 import { DtrScreen } from './DtrScreen'
@@ -32,6 +33,7 @@ const TABS = [
   { kind: 'dtr', label: 'DTR', role: null },
   { kind: 'approvals', label: 'Approvals', role: 'approver' },
   { kind: 'officers', label: 'Officers', role: 'approver' },
+  { kind: 'backup', label: 'Backup', role: 'officer' },
 ] as const
 
 function Done({ onDone }: { onDone: () => void }) {
@@ -59,10 +61,11 @@ export function Officer(props: {
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [refused, setRefused] = useState(false)
+  const [secret, setSecret] = useState(false) // restored PINs are on screen
   const root = useRef<HTMLDivElement>(null)
   const seenRefusals = useRef(refusals)
 
-  const block: Block = busy ? 'busy' : screen.kind === 'card' || screen.kind === 'batch' || screen.kind === 'pin' ? 'secret' : null
+  const block: Block = busy ? 'busy' : secret || screen.kind === 'card' || screen.kind === 'batch' || screen.kind === 'pin' ? 'secret' : null
   const onBusy = useCallback(
     (b: boolean) => {
       if (b) blockRef.current = 'busy' // set at once, before the next render
@@ -208,6 +211,8 @@ export function Officer(props: {
     content = <Officers />
   } else if (screen.kind === 'approvals') {
     content = <Approvals db={db} onBusy={onBusy} />
+  } else if (screen.kind === 'backup') {
+    content = <Backup db={db} onBusy={onBusy} onSecret={setSecret} />
   } else if (screen.kind === 'attendance') {
     content = <Attendance db={db} onBusy={onBusy} canEdit={isOfficer} />
   } else {
@@ -241,10 +246,10 @@ export function Officer(props: {
           </a>
         </div>
       </div>
-      {tabs.some((t) => t.kind === screen.kind) && (
+      {!secret && tabs.some((t) => t.kind === screen.kind) && (
         <nav className="tabs" aria-label="Officer screens">
           {tabs.map(({ kind, label }) => (
-            <button key={kind} type="button" className="btn" aria-current={screen.kind === kind ? 'page' : undefined} onClick={() => setScreen({ kind })}>
+            <button key={kind} type="button" className="btn" aria-current={screen.kind === kind ? 'page' : undefined} onClick={() => { setScreen({ kind }); void refresh() }}>
               {label}
             </button>
           ))}

@@ -53,3 +53,30 @@ export async function setOfficer(email: string, fullName: string, active: boolea
   const { error } = await (await officerClient()).rpc('set_officer', { target_email: email, full_name: fullName, active })
   if (error) throw explain(error)
 }
+
+export async function upload(batch: { id: string; kind: string; body: unknown }[]): Promise<void> {
+  const client = await stationClient()
+  const { error } = await client.rpc('upload_records', { batch })
+  if (!error) return
+  if (error.code === 'P0001') throw new Error(`The server refused the records: ${error.message}`)
+  if (error.code === '42501') throw new Error('This account may not upload. Run supabase/queries/make_station.sql for it.')
+  if (error.code === 'PGRST202') throw new Error('Run supabase/migrations/0002_sync.sql first.')
+  throw new Error('Could not reach the server. It will try again.')
+}
+
+/** Signs the device in for backup. It is kept only if the account is allowed to upload. */
+export async function signInStation(email: string, password: string): Promise<void> {
+  const client = await stationClient()
+  const { error } = await client.auth.signInWithPassword({ email, password })
+  if (error) throw new Error(unreachable(error.status) ? 'Could not reach the server.' : 'Wrong email or password.')
+  try {
+    await upload([])
+  } catch (e) {
+    await client.auth.signOut({ scope: 'local' })
+    throw e
+  }
+}
+
+export async function signOutStation(): Promise<void> {
+  await (await stationClient()).auth.signOut({ scope: 'local' })
+}

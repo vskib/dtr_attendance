@@ -32,7 +32,7 @@ export interface LogEntry {
 export type AuditAction =
   | 'person_registered' | 'card_reissued' | 'pin_reset' | 'pin_changed' | 'unlocked' | 'locked_out'
   | 'schedule_set' | 'duty_changed' | 'note_set' | 'special_day_set' | 'dtr_printed'
-  | 'time_corrected' | 'correction_decided' | 'dtr_approved'
+  | 'time_corrected' | 'correction_decided' | 'dtr_approved' | 'restored'
 export interface AuditRow { seq?: number; atUtc: string; actor: string; action: AuditAction; personId: string; reason: string }
 export interface LogHead { seq: number; hash: string }
 export interface Block { start: string; end: string } // 'HH:MM', 24-hour

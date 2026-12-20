@@ -19,7 +19,7 @@ function noScans(status: 'notYet' | 'absent', duty: Duty, date: string, now: Dat
 }
 
 /** What the attendance list says about one person's day. `now` is the time the row was read. */
-export function dayLabels({ day, entries, result, special, waiting }: DayRow, date: string, now: Date): DayLabel[] {
+export function dayLabels({ day, entries, result, special, waiting, clockBack }: DayRow, date: string, now: Date): DayLabel[] {
   const { status, lateMin, earlyMin, missing, offSchedule } = result
   const labels: DayLabel[] = []
   if (special) labels.push({ text: SPECIAL_TEXT[special.kind], tone: 'plain' })
@@ -33,6 +33,7 @@ export function dayLabels({ day, entries, result, special, waiting }: DayRow, da
   const inDuty = (day.duty && dutyOver(day.duty, date, now)) || entries.some((e) => slots.includes(e.slot))
   if (day.duty && status === 'present' && inDuty && labels.length === 0) labels.push({ text: 'On time', tone: 'good' })
   if (offSchedule) labels.push({ text: 'Not on regular schedule', tone: 'plain' })
+  if (clockBack) labels.push({ text: 'Clock went back', tone: 'problem' })
   if (waiting > 0) labels.push({ text: 'Correction waiting for approval', tone: 'plain' })
   return labels
 }

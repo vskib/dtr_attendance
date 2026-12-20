@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
+import { startSync } from '../cloud/autoSync'
 import { openDb } from '../core/db'
 import { Header } from './Header'
 import type { Block } from './Officer'
@@ -7,6 +8,7 @@ import { Station } from './Station'
 import './app.css'
 
 const db = openDb()
+startSync(db)
 
 /** Follows the address hash. While `block` is set, leaving #/officer is refused and `refusals` counts the attempts. */
 function useRoute(block: MutableRefObject<Block>): { hash: string; refusals: number } {

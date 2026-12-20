@@ -6,11 +6,11 @@ import { dutyOn, type DayDuty } from './schedule'
 import { newestSpecials, specialFor, type Special } from './specialDays'
 import { toLocalDate } from './time'
 
-export interface DayRow { person: Person; day: DayDuty; entries: EffectiveEntry[]; waiting: number; result: DayResult; note: string; special: Special | null }
+export interface DayRow { person: Person; day: DayDuty; entries: EffectiveEntry[]; waiting: number; clockBack: boolean; result: DayResult; note: string; special: Special | null }
 
 /** Everyone's attendance on one date, sorted like listPeople. People registered after that date are left out. */
 export async function listDay(db: AppDb, date: string, now: Date): Promise<DayRow[]> {
-  return db.transaction('r', [db.people, db.log, db.schedules, db.dutyChanges, db.notes, db.specialDays, db.corrections, db.decisions], async () => {
+  return db.transaction('r', [db.people, db.log, db.schedules, db.dutyChanges, db.notes, db.specialDays, db.corrections, db.decisions, db.flags], async () => {
     const registeredOn = (p: Person) => toLocalDate(new Date(p.createdAtUtc))
     const people = (await db.people.toArray()).filter((p) => registeredOn(p) <= date).sort(byName)
     const newest = new Map<string, NoteRow>()
@@ -27,7 +27,8 @@ export async function listDay(db: AppDb, date: string, now: Date): Promise<DayRo
         const decided = corrections.length ? await db.decisions.where('correctionId').anyOf(corrections.map((c) => c.id)).count() : 0
         const special = specialFor(specials, person.id, date)
         const result = dayResult({ day, special: special?.kind ?? null, entries, date, registeredOn: registeredOn(person), now })
-        return { person, day, entries, waiting: corrections.length - decided, result, note: newest.get(person.id)?.text ?? '', special }
+        const clockBack = (await db.flags.where('entryId').anyOf(entries.map((e) => e.id)).count()) > 0
+        return { person, day, entries, waiting: corrections.length - decided, clockBack, result, note: newest.get(person.id)?.text ?? '', special }
       }),
     )
   })

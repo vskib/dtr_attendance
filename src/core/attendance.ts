@@ -126,6 +126,13 @@ export async function clockIn(
     }
     onSchedule = next.onSchedule
     return { personId: person.id, type: 'scan', slot: next.slot, at, replaces: null }
+  }, {
+    tables: [db.flags],
+    write: async (saved) => {
+      // earlier than the entry before it: the device clock was set back, so the officer should look
+      const before = await db.log.where(':id').below(saved.seq).last()
+      if (before && saved.atUtc < before.atUtc) await db.flags.add({ entryId: saved.id, kind: 'clock_back', atUtc: saved.atUtc })
+    },
   })
   if (!entry) {
     if (!refusal) throw new Error('nothing was saved and no reason was given')
