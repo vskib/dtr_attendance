@@ -4,7 +4,11 @@ import { LockKeyhole, Plus } from './icons'
 import { typeLabel } from './types'
 
 export type Row = { person: Person; locked: boolean }
-export type Dialog = { kind: 'newCard' | 'resetPin' | 'unlock'; person: Person } | { kind: 'batch'; people: BatchPerson[] } | { kind: 'check' }
+export type Dialog =
+  | { kind: 'newCard' | 'resetPin' | 'unlock'; person: Person }
+  | { kind: 'batch'; people: BatchPerson[] }
+  | { kind: 'schedule'; people: BatchPerson[]; fromSelection: boolean }
+  | { kind: 'check' }
 
 /** The officer's list of people, with its search, selection and row buttons. */
 export function PeopleList(props: {
@@ -21,6 +25,8 @@ export function PeopleList(props: {
   const { rows, loadFailed, query, onQuery, selected, onSelect, onToggle, onAdd, onDialog } = props
   const q = query.trim().toLowerCase()
   const shown = rows?.filter((r) => r.person.name.toLowerCase().includes(q)) ?? []
+  const selectedPeople = () =>
+    (rows ?? []).filter((r) => selected.has(r.person.id)).map((r) => ({ person: r.person, hidden: !shown.includes(r) }))
   return (
     <section className="panel admin">
       <div className="toolbar">
@@ -51,10 +57,8 @@ export function PeopleList(props: {
           shown={shown.map((r) => r.person)}
           selected={selected}
           onSelect={onSelect}
-          onPrint={() => {
-            const people = rows.filter((r) => selected.has(r.person.id)).map((r) => ({ person: r.person, hidden: !shown.includes(r) }))
-            onDialog({ kind: 'batch', people })
-          }}
+          onPrint={() => onDialog({ kind: 'batch', people: selectedPeople() })}
+          onSchedule={() => onDialog({ kind: 'schedule', people: selectedPeople(), fromSelection: true })}
         />
       )}
       <ul>
@@ -78,6 +82,14 @@ export function PeopleList(props: {
               </p>
             </div>
             <div className="actions">
+              <button
+                type="button"
+                className="btn"
+                aria-label={`Schedule for ${person.name}`}
+                onClick={() => onDialog({ kind: 'schedule', people: [{ person, hidden: false }], fromSelection: false })}
+              >
+                Schedule
+              </button>
               <button type="button" className="btn" onClick={() => onDialog({ kind: 'newCard', person })}>
                 New card
               </button>

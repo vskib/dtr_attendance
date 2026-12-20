@@ -14,8 +14,8 @@ export const batchNote = (n: number) =>
 
 export interface BatchPerson { person: Person; hidden: boolean } // hidden: the search does not show this person
 
-/** Everyone whose card will be replaced, shown in the reason dialog. */
-export function BatchPeople({ people }: { people: BatchPerson[] }) {
+/** Everyone a dialog is about. `label` names the list for screen readers. */
+export function BatchPeople({ people, label }: { people: BatchPerson[]; label: string }) {
   const hidden = people.filter((p) => p.hidden).length
   return (
     <>
@@ -23,7 +23,7 @@ export function BatchPeople({ people }: { people: BatchPerson[] }) {
         <p className="hidden-count">{hidden === 1 ? '1 is not shown in your search.' : `${hidden} are not shown in your search.`}</p>
       )}
       {/* focusable, so the keyboard can scroll it */}
-      <ul className="batch-people" tabIndex={0} aria-label="People who will get a new card">
+      <ul className="batch-people" tabIndex={0} aria-label={label}>
         {people.map((p) => (
           <li key={p.person.id}>
             <div>
@@ -44,8 +44,9 @@ export function SelectionBar(props: {
   selected: ReadonlySet<string>
   onSelect: (selected: ReadonlySet<string>) => void
   onPrint: () => void
+  onSchedule: () => void
 }) {
-  const { shown, selected, onSelect, onPrint } = props
+  const { shown, selected, onSelect, onPrint, onSchedule } = props
   const count = shown.filter((p) => selected.has(p.id)).length
   const all = count > 0 && count === shown.length
   function toggleAll() {
@@ -68,6 +69,9 @@ export function SelectionBar(props: {
         <div className="actions">
           <button type="button" className="btn" onClick={() => onSelect(new Set())}>
             Clear
+          </button>
+          <button type="button" className="btn" onClick={onSchedule}>
+            Set schedule ({selected.size})
           </button>
           <button type="button" className="btn primary" onClick={onPrint}>
             Print cards ({selected.size})

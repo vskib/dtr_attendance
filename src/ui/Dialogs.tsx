@@ -5,7 +5,8 @@ import { describeCheck } from './checkResult'
 import { CircleCheck, TriangleAlert } from './icons'
 import { useAction } from './useAction'
 
-export function Modal({ titleId, busy, onClose, children }: { titleId: string; busy: boolean; onClose: () => void; children: ReactNode }) {
+export function Modal(props: { titleId: string; busy: boolean; onClose: () => void; className?: string; children: ReactNode }) {
+  const { titleId, busy, onClose, className, children } = props
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -14,6 +15,7 @@ export function Modal({ titleId, busy, onClose, children }: { titleId: string; b
   return (
     <dialog
       ref={ref}
+      className={className}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault()

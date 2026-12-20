@@ -7,6 +7,7 @@ import { CardPrint, TempPin } from './CardPrint'
 import { CheckDialog, ReasonDialog } from './Dialogs'
 import { TriangleAlert } from './icons'
 import { PeopleList, type Dialog, type Row } from './PeopleList'
+import { ScheduleDialog } from './ScheduleDialog'
 import type { Screen } from './types'
 
 /** Why leaving the officer page is refused: a one-time card or PIN is on screen, or a save is running. */
@@ -120,7 +121,7 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
     setSelected(next)
   }
 
-  async function perform(d: Exclude<Dialog, { kind: 'check' }>, reason: string) {
+  async function perform(d: Exclude<Dialog, { kind: 'check' | 'schedule' }>, reason: string) {
     const now = new Date()
     if (d.kind === 'batch') {
       const cards = await reissueCards(db, d.people.map((p) => p.person.id), reason, now)
@@ -235,10 +236,10 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
           onBusy={onBusy}
           onClose={closeDialog}
         >
-          <BatchPeople people={dialog.people} />
+          <BatchPeople people={dialog.people} label="People who will get a new card" />
         </ReasonDialog>
       )}
-      {dialog && dialog.kind !== 'check' && dialog.kind !== 'batch' && (
+      {dialog && dialog.kind !== 'check' && dialog.kind !== 'batch' && dialog.kind !== 'schedule' && (
         <ReasonDialog
           key={`${dialog.kind}-${dialog.person.id}`}
           title={REASON_TEXT[dialog.kind].title}
@@ -247,6 +248,18 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
           perform={(reason) => perform(dialog, reason)}
           onBusy={onBusy}
           onClose={closeDialog}
+        />
+      )}
+      {dialog?.kind === 'schedule' && (
+        <ScheduleDialog
+          db={db}
+          people={dialog.people}
+          onSaved={() => {
+            if (dialog.fromSelection) setSelected(new Set())
+            closeDialog()
+          }}
+          onClose={closeDialog}
+          onBusy={onBusy}
         />
       )}
       {dialog?.kind === 'check' && <CheckDialog db={db} onClose={closeDialog} />}

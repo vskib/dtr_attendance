@@ -119,3 +119,13 @@ export async function dutyOn(db: AppDb, personId: string, date: string): Promise
   if (!change) return { duty: regularDuty, regular: regularDuty !== null, assigned: false, reason: null }
   return { duty: change.duty, regular: regularDuty !== null, assigned: change.duty !== null, reason: change.reason }
 }
+
+export interface UpcomingSchedule { personId: string; from: string }
+
+/** Every later start date saved for these people, after the given date: oldest first, each date once per person. */
+export async function upcomingSchedules(db: AppDb, personIds: string[], date: string): Promise<UpcomingSchedule[]> {
+  requireDate(date)
+  const rows = await db.schedules.where('personId').anyOf(personIds).filter((r) => r.from > date).toArray()
+  const found = new Map(rows.map((r) => [`${r.personId} ${r.from}`, { personId: r.personId, from: r.from }]))
+  return [...found.values()].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0))
+}

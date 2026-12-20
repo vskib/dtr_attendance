@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { verifyDbChain } from '../src/core/chain'
 import { openDb, type AppDb, type Duty, type Week } from '../src/core/db'
 import { registerPerson } from '../src/core/people'
-import { DEFAULT_WEEK, changeDuty, dutyOn, dutyProblem, setNote, setSchedule, weekOn } from '../src/core/schedule'
+import { DEFAULT_WEEK, changeDuty, dutyOn, dutyProblem, setNote, setSchedule, upcomingSchedules, weekOn } from '../src/core/schedule'
 import { formatHHMM, localMinutes, weekday } from '../src/core/time'
 
 let db: AppDb
@@ -91,6 +91,32 @@ test('two weeks with the same start date: the one saved later counts', async () 
   await setSchedule(db, [id], [null, other, null, null, null, null, null], '2026-12-21', now)
   expect((await dutyOn(db, id, '2026-12-21')).duty).toEqual(other)
   expect((await dutyOn(db, id, '2026-12-22')).duty).toBeNull()
+})
+
+test('upcomingSchedules gives the start dates after a date, oldest first, each once', async () => {
+  const a = await person()
+  const b = await person()
+  const other = await person()
+  await setSchedule(db, [a, b], afternoonWeek, '2027-02-01', now)
+  await setSchedule(db, [a, other], afternoonWeek, '2027-01-04', now)
+  await setSchedule(db, [a], DEFAULT_WEEK, '2027-01-04', now)
+  await setSchedule(db, [a], afternoonWeek, '2026-12-21', now)
+  expect(await upcomingSchedules(db, [a], '2026-12-21')).toEqual([
+    { personId: a, from: '2027-01-04' },
+    { personId: a, from: '2027-02-01' },
+  ])
+  expect(await upcomingSchedules(db, [a], '2027-01-04')).toEqual([{ personId: a, from: '2027-02-01' }])
+  expect(await upcomingSchedules(db, [a], '2027-02-01')).toEqual([])
+  const both = await upcomingSchedules(db, [a, b, a], '2026-12-21')
+  expect(both.map((u) => u.from)).toEqual(['2027-01-04', '2027-02-01', '2027-02-01'])
+  expect(both.filter((u) => u.personId === b)).toEqual([{ personId: b, from: '2027-02-01' }])
+})
+
+test('upcomingSchedules is empty with nothing saved and rejects a malformed date', async () => {
+  const id = await person()
+  expect(await upcomingSchedules(db, [id], '2026-12-21')).toEqual([])
+  expect(await upcomingSchedules(db, [], '2026-12-21')).toEqual([])
+  await expect(upcomingSchedules(db, [id], '')).rejects.toThrow('date')
 })
 
 test('a start date in the past is rejected and nothing is saved', async () => {
