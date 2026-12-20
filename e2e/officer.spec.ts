@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
+import { createHash } from 'node:crypto'
+
 const GENERIC_ERROR = 'Something went wrong. Nothing was saved. Please try again.'
 
 async function register(page: Page, name: string, position: string, type?: string) {
@@ -15,6 +17,59 @@ async function registerAndFinish(page: Page, name: string, position: string) {
   await register(page, name, position)
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('heading', { name: 'People' })).toBeVisible()
+}
+
+async function slowDigest(page: Page, ms = 400) {
+  await page.evaluate((delay) => {
+    const orig = SubtleCrypto.prototype.digest
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    SubtleCrypto.prototype.digest = function (this: SubtleCrypto, ...args: any[]) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return new Promise((r) => setTimeout(r, delay)).then(() => (orig as any).apply(this, args))
+    } as typeof orig
+  }, ms)
+}
+
+async function idbAll(page: Page, store: string): Promise<Record<string, unknown>[]> {
+  return page.evaluate(
+    (name) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('barangay-dtr')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const req = open.result.transaction(name).objectStore(name).getAll()
+          req.onsuccess = () => (open.result.close(), resolve(req.result))
+          req.onerror = () => reject(req.error)
+        }
+      }),
+    store,
+  )
+}
+
+async function decodeQr(page: Page): Promise<string> {
+  const svg = await page.getByTestId('id-card').locator('svg').evaluate((el) => new XMLSerializer().serializeToString(el))
+  // the decoder runs only in tests, loaded from node_modules (the app itself does not use it yet)
+  await page.route('**/qr-scanner-worker.min.js', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: readFileSync('node_modules/qr-scanner/qr-scanner-worker.min.js', 'utf8') }),
+  )
+  if (!(await page.evaluate(() => 'QrScanner' in window))) {
+    await page.addScriptTag({ content: readFileSync('node_modules/qr-scanner/qr-scanner.umd.min.js', 'utf8') })
+  }
+  return page.evaluate(async (markup) => {
+    const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }))
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 600
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, 600, 600)
+    ctx.drawImage(img, 0, 0, 600, 600)
+    // @ts-expect-error global added by the script tag
+    const result = await window.QrScanner.scanImage(canvas, { returnDetailedScanResult: true })
+    return result.data as string
+  }, svg)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -51,27 +106,7 @@ test('registering shows a QR card and a 4-digit temporary PIN, and the person is
 
 test('the QR holds only a 22-character token and no name', async ({ page }) => {
   await register(page, 'Maria Santos', 'Barangay Secretary')
-  const svg = await page.getByTestId('id-card').locator('svg').evaluate((el) => new XMLSerializer().serializeToString(el))
-  // the decoder runs only in this test, loaded from node_modules (the app itself does not use it yet)
-  await page.route('**/qr-scanner-worker.min.js', (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: readFileSync('node_modules/qr-scanner/qr-scanner-worker.min.js', 'utf8') }),
-  )
-  await page.addScriptTag({ content: readFileSync('node_modules/qr-scanner/qr-scanner.umd.min.js', 'utf8') })
-  const decoded = await page.evaluate(async (markup) => {
-    const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }))
-    const img = new Image()
-    img.src = url
-    await img.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 600
-    const ctx = canvas.getContext('2d')!
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(0, 0, 600, 600)
-    ctx.drawImage(img, 0, 0, 600, 600)
-    // @ts-expect-error global added by the script tag above
-    const result = await window.QrScanner.scanImage(canvas, { returnDetailedScanResult: true })
-    return result.data as string
-  }, svg)
+  const decoded = await decodeQr(page)
   expect(decoded).toMatch(/^[A-Za-z0-9_-]{22}$/)
   expect(decoded).not.toContain('Maria')
   expect(decoded).not.toContain('Santos')
@@ -91,7 +126,23 @@ test('in print view the QR is visible and the temporary PIN is hidden', async ({
   expect(Math.abs(box.width - (85.6 * 96) / 25.4)).toBeLessThan(2)
   expect(Math.abs(box.height - (54 * 96) / 25.4)).toBeLessThan(2)
   const qr = (await card.locator('svg').boundingBox())!
-  expect(qr.width).toBeGreaterThanOrEqual((30 * 96) / 25.4)
+  const modules = await card.locator('svg').evaluate((el) => Number(el.getAttribute('viewBox')!.split(' ')[2]))
+  const symbolMm = (((qr.width * (modules - 8)) / modules) * 25.4) / 96 // without the 4-module quiet zone
+  expect(symbolMm).toBeGreaterThanOrEqual(30)
+})
+
+test('a 40-character name and position fit on the printed card beside the QR', async ({ page }) => {
+  const long = 'Maria Cristina Magdalena Dela Cruz Santos'.slice(0, 40)
+  await register(page, long, 'Barangay Health Worker Coordinator X'.padEnd(40, 'Y'))
+  await page.emulateMedia({ media: 'print' })
+  const card = (await page.getByTestId('id-card').boundingBox())!
+  const text = (await page.getByTestId('card-text').boundingBox())!
+  const qr = (await page.getByTestId('id-card').locator('svg').boundingBox())!
+  expect(text.y).toBeGreaterThanOrEqual(card.y)
+  expect(text.y + text.height).toBeLessThanOrEqual(card.y + card.height)
+  expect(text.x + text.width).toBeLessThanOrEqual(qr.x + 0.5)
+  expect(qr.x + qr.width).toBeLessThanOrEqual(card.x + card.width)
+  expect(qr.y + qr.height).toBeLessThanOrEqual(card.y + card.height)
 })
 
 test('a blank name shows an error and adds nobody', async ({ page }) => {
@@ -275,5 +326,181 @@ test.describe('error handling', () => {
     await expect(page.getByRole('heading', { name: 'Card ready' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Cancel' }).click()
     await expect(page.getByText('No people yet. Add the first person.')).toBeVisible()
+  })
+})
+
+test.describe('one-time card and PIN', () => {
+  const LEAVE_SECRET = 'Press Done first. This cannot be shown again.'
+  const LEAVE_BUSY = 'Please wait until this is saved.'
+
+  test('Back to station is refused while the card is on screen; after Done it works', async ({ page }) => {
+    await register(page, 'Maria Santos', 'Clerk')
+    await page.getByRole('link', { name: 'Back to station' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: LEAVE_SECRET })).toBeVisible()
+    await expect(page.getByTestId('id-card')).toBeVisible()
+    await expect(page.getByTestId('temp-pin')).toBeVisible()
+    expect(new URL(page.url()).hash).toBe('#/officer')
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: LEAVE_SECRET })).toHaveCount(0)
+    await page.getByRole('link', { name: 'Back to station' }).click()
+    await expect(page.getByRole('link', { name: 'Officer' })).toBeVisible()
+  })
+
+  test('the browser Back button is refused while the card is on screen', async ({ page }) => {
+    await page.goto('/#/')
+    await page.getByRole('link', { name: 'Officer' }).click()
+    await register(page, 'Maria Santos', 'Clerk')
+    await page.goBack()
+    await expect(page.getByRole('alert').filter({ hasText: LEAVE_SECRET })).toBeVisible()
+    await expect(page.getByTestId('id-card')).toBeVisible()
+    expect(new URL(page.url()).hash).toBe('#/officer')
+  })
+
+  test('an edited address is refused while a temporary PIN is on screen', async ({ page }) => {
+    await registerAndFinish(page, 'Maria Santos', 'Clerk')
+    await page.getByRole('button', { name: 'Reset PIN' }).click()
+    await page.getByLabel('Reason').fill('Forgot')
+    await page.getByRole('dialog').getByRole('button', { name: 'Reset PIN' }).click()
+    await expect(page.getByTestId('temp-pin')).toBeVisible()
+    await page.evaluate(() => (location.hash = '#/'))
+    await expect(page.getByRole('alert').filter({ hasText: LEAVE_SECRET })).toBeVisible()
+    await expect(page.getByTestId('temp-pin')).toBeVisible()
+    expect(new URL(page.url()).hash).toBe('#/officer')
+  })
+
+  test('leaving is refused while a save is running, then the card still appears', async ({ page }) => {
+    await slowDigest(page)
+    await page.getByRole('button', { name: 'Add person' }).click()
+    await page.getByLabel('Name').fill('Maria Santos')
+    await page.getByLabel('Position').fill('Clerk')
+    await page.getByRole('button', { name: 'Register' }).click()
+    await page.getByRole('link', { name: 'Back to station' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: LEAVE_BUSY })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Card ready' })).toBeVisible()
+    await expect(page.getByTestId('temp-pin')).toBeVisible()
+  })
+
+  test('closing the tab asks first while the card is on screen, not after Done', async ({ page }) => {
+    const types: string[] = []
+    page.on('dialog', (d) => {
+      types.push(d.type())
+      void d.dismiss()
+    })
+    await register(page, 'Maria Santos', 'Clerk')
+    await page.close({ runBeforeUnload: true })
+    await expect.poll(() => types).toEqual(['beforeunload'])
+    expect(page.isClosed()).toBe(false)
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.close({ runBeforeUnload: true })
+    await expect.poll(() => page.isClosed()).toBe(true)
+    expect(types).toEqual(['beforeunload'])
+  })
+
+  test('closing the tab asks first while a save is running', async ({ page }) => {
+    const types: string[] = []
+    page.on('dialog', (d) => {
+      types.push(d.type())
+      void d.dismiss()
+    })
+    await slowDigest(page, 1500)
+    await page.getByRole('button', { name: 'Add person' }).click()
+    await page.getByLabel('Name').fill('Maria Santos')
+    await page.getByLabel('Position').fill('Clerk')
+    await page.getByRole('button', { name: 'Register' }).click()
+    await page.close({ runBeforeUnload: true })
+    await expect.poll(() => types).toEqual(['beforeunload'])
+  })
+
+  test('the token and PIN are not in the address, storage, console or any request while the card is on screen', async ({ page }) => {
+    const logs: string[] = []
+    const requests: string[] = []
+    page.on('console', (m) => logs.push(m.text()))
+    page.on('pageerror', (e) => logs.push(String(e)))
+    page.on('request', (r) => requests.push(r.url()))
+    await register(page, 'Maria Santos', 'Clerk')
+    const pin = await page.getByTestId('temp-pin').innerText()
+    const token = await decodeQr(page)
+    expect(page.url()).not.toContain(token)
+    expect(page.url()).not.toContain(pin)
+    const storage = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))
+    expect(storage).toBe('[{},{}]')
+    const all = JSON.stringify(await idbAll(page, 'cards')) + JSON.stringify(await idbAll(page, 'credentials')) + JSON.stringify(await idbAll(page, 'audit'))
+    expect(all).not.toContain(token)
+    expect(all).not.toContain(`"${pin}"`)
+    expect(logs.join('\n')).not.toContain(token)
+    expect(logs.join('\n')).not.toContain(pin)
+    expect(requests.filter((u) => !u.startsWith('http://localhost:4173/') && !u.startsWith('blob:') && !u.startsWith('data:'))).toEqual([])
+  })
+
+  test('the QR failing shows a plain message instead of an empty card', async ({ page }) => {
+    await page.evaluate(() => {
+      const Orig = Uint8Array
+      // the QR matrix for a 22-character token is 25 x 25; fail only that allocation
+      window.Uint8Array = new Proxy(Orig, {
+        construct(target, args) {
+          if (args[0] === 625) throw new Error('qr failed')
+          return Reflect.construct(target, args)
+        },
+      })
+    })
+    await register(page, 'Maria Santos', 'Clerk')
+    await expect(page.getByText('The QR code could not be made. Press Done, then use New card.')).toBeVisible()
+    await expect(page.getByTestId('id-card').locator('svg')).toHaveCount(0)
+  })
+
+  test('focus goes to the new heading and back to the button that opened a dialog', async ({ page }) => {
+    await register(page, 'Maria Santos', 'Clerk')
+    await expect(page.getByRole('heading', { name: 'Card ready' })).toBeFocused()
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByRole('heading', { name: 'People' })).toBeFocused()
+    const newCard = page.getByRole('button', { name: 'New card' })
+    await newCard.click()
+    await page.keyboard.press('Escape')
+    await expect(newCard).toBeFocused()
+    const check = page.getByRole('button', { name: 'Check records' })
+    await check.click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+    await expect(check).toBeFocused()
+  })
+})
+
+test.describe('double submission and Esc while saving', () => {
+  test('a double click on Add person saves one person and one audit row', async ({ page }) => {
+    await slowDigest(page)
+    await page.getByRole('button', { name: 'Add person' }).click()
+    await page.getByLabel('Name').fill('Maria Santos')
+    await page.getByLabel('Position').fill('Clerk')
+    await page.getByRole('button', { name: 'Register' }).dblclick()
+    await expect(page.getByRole('heading', { name: 'Card ready' })).toBeVisible()
+    expect(await idbAll(page, 'people')).toHaveLength(1)
+    expect(await idbAll(page, 'audit')).toHaveLength(1)
+  })
+
+  test('a double click on New card gives one reissue and one audit row', async ({ page }) => {
+    await registerAndFinish(page, 'Maria Santos', 'Clerk')
+    await slowDigest(page)
+    await page.getByRole('button', { name: 'New card' }).click()
+    await page.getByLabel('Reason').fill('Lost card')
+    await page.getByRole('dialog').getByRole('button', { name: 'New card' }).dblclick()
+    await expect(page.getByRole('heading', { name: 'Card ready' })).toBeVisible()
+    const audit = await idbAll(page, 'audit')
+    expect(audit.filter((a) => a.action === 'card_reissued')).toHaveLength(1)
+    expect(audit).toHaveLength(2)
+    expect(await idbAll(page, 'cards')).toHaveLength(2)
+  })
+
+  test('Esc twice while New card is saving still shows the card, and its token is the one active card', async ({ page }) => {
+    await registerAndFinish(page, 'Maria Santos', 'Clerk')
+    await slowDigest(page)
+    await page.getByRole('button', { name: 'New card' }).click()
+    await page.getByLabel('Reason').fill('Lost card')
+    await page.getByRole('dialog').getByRole('button', { name: 'New card' }).click()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('heading', { name: 'Card ready' })).toBeVisible()
+    const token = await decodeQr(page)
+    const active = (await idbAll(page, 'cards')).filter((c) => c.revokedAtUtc === null)
+    expect(active).toHaveLength(1)
+    expect(active[0].tokenHash).toBe(createHash('sha256').update(token).digest('hex'))
   })
 })

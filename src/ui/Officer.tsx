@@ -1,269 +1,24 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { verifyDbChain, type ChainResult } from '../core/chain'
-import type { AppDb, Person, PersonType } from '../core/db'
-import { listPeople, registerPerson, reissueCard, resetPin, unlock } from '../core/people'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
+import type { AppDb, Person } from '../core/db'
+import { listPeople, reissueCard, resetPin, unlock } from '../core/people'
+import { AddPerson } from './AddPerson'
 import { CardPrint, TempPin } from './CardPrint'
-import { CircleCheck, LockKeyhole, Plus, Printer, TriangleAlert } from './icons'
+import { CheckDialog, ReasonDialog } from './Dialogs'
+import { LockKeyhole, Plus, Printer, TriangleAlert } from './icons'
+import { typeLabel, type Screen } from './types'
 
-const GENERIC_ERROR = 'Something went wrong. Nothing was saved. Please try again.'
-
-const TYPES: { value: PersonType; label: string }[] = [
-  { value: 'official', label: 'Official' },
-  { value: 'staff', label: 'Staff' },
-  { value: 'tanod', label: 'Tanod' },
-  { value: 'bhw', label: 'BHW' },
-  { value: 'other', label: 'Other' },
-]
-const typeLabel = (t: PersonType) => TYPES.find((x) => x.value === t)?.label ?? t
+/** Why leaving the officer page is refused: a one-time card or PIN is on screen, or a save is running. */
+export type Block = 'secret' | 'busy' | null
 
 const REASON_TEXT = {
   newCard: { title: 'New card', note: 'The old card will stop working.' },
   resetPin: { title: 'Reset PIN', note: 'The old PIN will stop working.' },
   unlock: { title: 'Unlock', note: undefined },
 }
+const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', busy: 'Please wait until this is saved.' }
 
 type Row = { person: Person; locked: boolean }
-type Screen =
-  | { kind: 'list' }
-  | { kind: 'add' }
-  | { kind: 'card'; person: Person; token: string; tempPin?: string }
-  | { kind: 'pin'; person: Person; tempPin: string }
 type Dialog = { kind: 'newCard' | 'resetPin' | 'unlock'; person: Person } | { kind: 'check' } | null
-
-/** Runs one action at a time. A second call while one is running is ignored. */
-function useAction() {
-  const running = useRef(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const run = useCallback(async (fn: () => Promise<void>) => {
-    if (running.current) return
-    running.current = true
-    setBusy(true)
-    setError('')
-    try {
-      await fn()
-    } catch {
-      setError(GENERIC_ERROR)
-    } finally {
-      running.current = false
-      setBusy(false)
-    }
-  }, [])
-  return { run, busy, error }
-}
-
-function Modal({ titleId, busy, onClose, children }: { titleId: string; busy: boolean; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current
-    if (d && !d.open) d.showModal()
-  }, [])
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      onCancel={(e) => {
-        e.preventDefault()
-        if (!busy) onClose()
-      }}
-    >
-      {children}
-    </dialog>
-  )
-}
-
-function ReasonDialog(props: {
-  title: string
-  person: Person
-  note?: string
-  perform: (reason: string) => Promise<void>
-  onClose: () => void
-}) {
-  const { title, person, note, perform, onClose } = props
-  const titleId = useId()
-  const fieldId = useId()
-  const [reason, setReason] = useState('')
-  const [blank, setBlank] = useState(false)
-  const { run, busy, error } = useAction()
-
-  function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!reason.trim()) return setBlank(true)
-    setBlank(false)
-    void run(() => perform(reason))
-  }
-
-  return (
-    <Modal titleId={titleId} busy={busy} onClose={onClose}>
-      <form onSubmit={submit} noValidate>
-        <h2 id={titleId}>{title}</h2>
-        <h3>{person.name}</h3>
-        {note && <p>{note}</p>}
-        <label htmlFor={fieldId}>Reason</label>
-        <input
-          id={fieldId}
-          autoFocus
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          aria-invalid={blank}
-          aria-describedby={blank ? `${fieldId}-error` : undefined}
-        />
-        {blank && (
-          <p id={`${fieldId}-error`} role="alert" className="field-error">
-            Enter a reason.
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="field-error">
-            {error}
-          </p>
-        )}
-        <div className="actions">
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button type="submit" className="btn primary" disabled={busy}>
-            {title}
-          </button>
-        </div>
-      </form>
-    </Modal>
-  )
-}
-
-function CheckDialog({ db, onClose }: { db: AppDb; onClose: () => void }) {
-  const titleId = useId()
-  const [result, setResult] = useState<ChainResult | null>(null)
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    let current = true
-    verifyDbChain(db).then(
-      (r) => current && setResult(r),
-      () => current && setFailed(true),
-    )
-    return () => {
-      current = false
-    }
-  }, [db])
-
-  let body: ReactNode = <p>Checking…</p>
-  if (failed) {
-    body = (
-      <p role="alert" className="field-error">
-        Something went wrong. Please try again.
-      </p>
-    )
-  } else if (result?.ok) {
-    body = (
-      <p className="check-result">
-        <CircleCheck />
-        {result.count === 1 ? '1 record is intact' : `All ${result.count} records are intact`}
-      </p>
-    )
-  } else if (result) {
-    body = (
-      <p className="check-result problem" role="alert">
-        <TriangleAlert />
-        Problem found at record {result.seq}
-      </p>
-    )
-  }
-  return (
-    <Modal titleId={titleId} busy={false} onClose={onClose}>
-      <h2 id={titleId}>Check records</h2>
-      <div aria-live="polite">{body}</div>
-      <div className="actions">
-        <button type="button" className="btn primary" autoFocus onClick={onClose}>
-          Done
-        </button>
-      </div>
-    </Modal>
-  )
-}
-
-function AddPerson({ db, onCancel, onRegistered }: { db: AppDb; onCancel: () => void; onRegistered: (s: Screen) => void }) {
-  const [name, setName] = useState('')
-  const [position, setPosition] = useState('')
-  const [personType, setPersonType] = useState<PersonType>('official')
-  const [errors, setErrors] = useState({ name: false, position: false })
-  const nameRef = useRef<HTMLInputElement>(null)
-  const positionRef = useRef<HTMLInputElement>(null)
-  const { run, busy, error } = useAction()
-
-  function submit(e: FormEvent) {
-    e.preventDefault()
-    const next = { name: !name.trim(), position: !position.trim() }
-    setErrors(next)
-    if (next.name) return nameRef.current?.focus()
-    if (next.position) return positionRef.current?.focus()
-    void run(async () => {
-      const r = await registerPerson(db, { name, position, personType }, new Date())
-      onRegistered({ kind: 'card', person: r.person, token: r.token, tempPin: r.tempPin })
-    })
-  }
-
-  return (
-    <section className="panel admin">
-      <form onSubmit={submit} noValidate>
-        <h1 className="page-title">Add person</h1>
-        <label>
-          Name
-          <input
-            ref={nameRef}
-            autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            aria-invalid={errors.name}
-            aria-describedby={errors.name ? 'name-error' : undefined}
-          />
-        </label>
-        {errors.name && (
-          <p id="name-error" role="alert" className="field-error">
-            Enter a name.
-          </p>
-        )}
-        <label>
-          Position
-          <input
-            ref={positionRef}
-            value={position}
-            onChange={(e) => setPosition(e.target.value)}
-            aria-invalid={errors.position}
-            aria-describedby={errors.position ? 'position-error' : undefined}
-          />
-        </label>
-        {errors.position && (
-          <p id="position-error" role="alert" className="field-error">
-            Enter a position.
-          </p>
-        )}
-        <label>
-          Type
-          <select value={personType} onChange={(e) => setPersonType(e.target.value as PersonType)}>
-            {TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {error && (
-          <p role="alert" className="field-error">
-            {error}
-          </p>
-        )}
-        <div className="actions">
-          <button type="button" className="btn" onClick={onCancel} disabled={busy}>
-            Cancel
-          </button>
-          <button type="submit" className="btn primary" disabled={busy}>
-            Register
-          </button>
-        </div>
-      </form>
-    </section>
-  )
-}
 
 function Done({ onDone, children }: { onDone: () => void; children?: ReactNode }) {
   return (
@@ -276,12 +31,74 @@ function Done({ onDone, children }: { onDone: () => void; children?: ReactNode }
   )
 }
 
-export function Officer({ db }: { db: AppDb }) {
+export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: MutableRefObject<Block>; refusals: number }) {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [query, setQuery] = useState('')
   const [screen, setScreen] = useState<Screen>({ kind: 'list' })
   const [dialog, setDialog] = useState<Dialog>(null)
   const [loadFailed, setLoadFailed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [refused, setRefused] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const opener = useRef<HTMLElement | null>(null)
+  const restoreFocus = useRef(false)
+  const seenRefusals = useRef(refusals)
+
+  const block: Block = busy ? 'busy' : screen.kind === 'card' || screen.kind === 'pin' ? 'secret' : null
+  const onBusy = useCallback(
+    (b: boolean) => {
+      if (b) blockRef.current = 'busy' // set at once, before the next render
+      setBusy(b)
+    },
+    [blockRef],
+  )
+  useLayoutEffect(() => {
+    blockRef.current = block
+  }, [block, blockRef])
+  useEffect(() => () => void (blockRef.current = null), [blockRef])
+
+  useEffect(() => {
+    if (refusals !== seenRefusals.current) {
+      seenRefusals.current = refusals
+      setRefused(true)
+    }
+  }, [refusals])
+  useEffect(() => {
+    if (!block) setRefused(false)
+  }, [block])
+
+  // A reload or closing the tab would lose a one-time card or PIN, so the browser asks first.
+  useEffect(() => {
+    if (!block) return
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [block])
+
+  const heading = () => root.current?.querySelector<HTMLElement>('h1')
+  const firstScreen = useRef(true)
+  useEffect(() => {
+    if (firstScreen.current) {
+      firstScreen.current = false
+      return
+    }
+    if (screen.kind !== 'add') heading()?.focus() // the add form focuses its Name field instead
+  }, [screen.kind])
+  useEffect(() => {
+    if (dialog || !restoreFocus.current) return
+    restoreFocus.current = false
+    const o = opener.current
+    ;(o?.isConnected ? o : heading())?.focus()
+  }, [dialog])
+
+  const openDialog = (d: NonNullable<Dialog>) => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setDialog(d)
+  }
+  const closeDialog = () => {
+    restoreFocus.current = true
+    setDialog(null)
+  }
 
   const refresh = useCallback(async () => {
     try {
@@ -311,6 +128,7 @@ export function Officer({ db }: { db: AppDb }) {
     } else {
       await unlock(db, d.person.id, reason, now)
       await refresh()
+      return closeDialog()
     }
     setDialog(null)
   }
@@ -327,6 +145,7 @@ export function Officer({ db }: { db: AppDb }) {
     content = (
       <AddPerson
         db={db}
+        onBusy={onBusy}
         onCancel={() => setScreen({ kind: 'list' })}
         onRegistered={(s) => {
           setScreen(s)
@@ -337,7 +156,7 @@ export function Officer({ db }: { db: AppDb }) {
   } else if (screen.kind === 'card') {
     content = (
       <section className="panel admin">
-        <h1 className="page-title no-print">Card ready</h1>
+        <h1 tabIndex={-1} className="page-title no-print">Card ready</h1>
         <CardPrint person={screen.person} token={screen.token} tempPin={screen.tempPin} />
         <Done onDone={finish}>
           <button type="button" className="btn" onClick={() => window.print()}>
@@ -350,7 +169,7 @@ export function Officer({ db }: { db: AppDb }) {
   } else if (screen.kind === 'pin') {
     content = (
       <section className="panel admin">
-        <h1 className="page-title">New temporary PIN</h1>
+        <h1 tabIndex={-1} className="page-title">New temporary PIN</h1>
         <div className="ready">
           <div>
             <h3>{screen.person.name}</h3>
@@ -367,9 +186,9 @@ export function Officer({ db }: { db: AppDb }) {
     content = (
       <section className="panel admin">
         <div className="toolbar">
-          <h1 className="page-title">People</h1>
+          <h1 tabIndex={-1} className="page-title">People</h1>
           <div className="actions">
-            <button type="button" className="btn" onClick={() => setDialog({ kind: 'check' })}>
+            <button type="button" className="btn" onClick={() => openDialog({ kind: 'check' })}>
               Check records
             </button>
             <button type="button" className="btn primary" onClick={() => setScreen({ kind: 'add' })}>
@@ -407,14 +226,14 @@ export function Officer({ db }: { db: AppDb }) {
                 </p>
               </div>
               <div className="actions">
-                <button type="button" className="btn" onClick={() => setDialog({ kind: 'newCard', person })}>
+                <button type="button" className="btn" onClick={() => openDialog({ kind: 'newCard', person })}>
                   New card
                 </button>
-                <button type="button" className="btn" onClick={() => setDialog({ kind: 'resetPin', person })}>
+                <button type="button" className="btn" onClick={() => openDialog({ kind: 'resetPin', person })}>
                   Reset PIN
                 </button>
                 {locked && (
-                  <button type="button" className="btn" onClick={() => setDialog({ kind: 'unlock', person })}>
+                  <button type="button" className="btn" onClick={() => openDialog({ kind: 'unlock', person })}>
                     Unlock
                   </button>
                 )}
@@ -427,7 +246,7 @@ export function Officer({ db }: { db: AppDb }) {
   }
 
   return (
-    <div className="officer">
+    <div className="officer" ref={root}>
       <div className="subbar no-print">
         <strong>Officer</strong>
         <a href="#/" className="btn link">
@@ -435,6 +254,12 @@ export function Officer({ db }: { db: AppDb }) {
         </a>
       </div>
       {notice}
+      {refused && block && (
+        <p role="alert" className="notice">
+          <TriangleAlert />
+          {REFUSAL_TEXT[block]}
+        </p>
+      )}
       {content}
       {dialog && dialog.kind !== 'check' && (
         <ReasonDialog
@@ -443,10 +268,11 @@ export function Officer({ db }: { db: AppDb }) {
           person={dialog.person}
           note={REASON_TEXT[dialog.kind].note}
           perform={(reason) => perform(dialog, reason)}
-          onClose={() => setDialog(null)}
+          onBusy={onBusy}
+          onClose={closeDialog}
         />
       )}
-      {dialog?.kind === 'check' && <CheckDialog db={db} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'check' && <CheckDialog db={db} onClose={closeDialog} />}
     </div>
   )
 }

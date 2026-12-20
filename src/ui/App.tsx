@@ -1,23 +1,35 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { openDb } from '../core/db'
 import { Header } from './Header'
-import { Officer } from './Officer'
+import { Officer, type Block } from './Officer'
 import './app.css'
 
 const db = openDb()
 
-function useRoute(): string {
+/** Follows the address hash. While `block` is set, leaving #/officer is refused and `refusals` counts the attempts. */
+function useRoute(block: MutableRefObject<Block>): { hash: string; refusals: number } {
   const [hash, setHash] = useState(() => window.location.hash)
+  const [refusals, setRefusals] = useState(0)
   useEffect(() => {
-    const onChange = () => setHash(window.location.hash)
+    const onChange = () => {
+      const next = window.location.hash
+      if (block.current && next !== '#/officer') {
+        window.history.replaceState(null, '', '#/officer')
+        setRefusals((n) => n + 1)
+        return
+      }
+      setHash(next)
+    }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
-  }, [])
-  return hash
+  }, [block])
+  return { hash, refusals }
 }
 
 export function App() {
-  const officer = useRoute() === '#/officer'
+  const block = useRef<Block>(null)
+  const { hash, refusals } = useRoute(block)
+  const officer = hash === '#/officer'
   return (
     <main>
       <Header
@@ -29,7 +41,7 @@ export function App() {
           )
         }
       />
-      {officer ? <Officer db={db} /> : <Station />}
+      {officer ? <Officer db={db} blockRef={block} refusals={refusals} /> : <Station />}
     </main>
   )
 }

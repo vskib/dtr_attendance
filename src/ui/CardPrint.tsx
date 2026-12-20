@@ -5,12 +5,15 @@ import type { Person } from '../core/db'
 /** The ID card: name, position and a QR that holds only the token. The temporary PIN shows on screen, never in print. */
 export function CardPrint({ person, token, tempPin }: { person: Person; token: string; tempPin?: string }) {
   const [qr, setQr] = useState('')
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     let current = true
     // margin 4 = the 4-module quiet zone
-    void QRCode.toString(token, { type: 'svg', margin: 4, errorCorrectionLevel: 'M' }).then((svg) => {
-      if (current) setQr(svg)
-    })
+    setFailed(false)
+    QRCode.toString(token, { type: 'svg', margin: 4, errorCorrectionLevel: 'M' }).then(
+      (svg) => current && setQr(svg),
+      () => current && setFailed(true),
+    )
     return () => {
       current = false
     }
@@ -18,13 +21,19 @@ export function CardPrint({ person, token, tempPin }: { person: Person; token: s
 
   return (
     <div className="ready">
-      <div className="id-card" data-testid="id-card">
-        <div>
-          <h3>{person.name}</h3>
-          <p>{person.position}</p>
+      {failed ? (
+        <p role="alert" className="field-error qr-failed">
+          The QR code could not be made. Press Done, then use New card.
+        </p>
+      ) : (
+        <div className="id-card" data-testid="id-card">
+          <div className="card-text" data-testid="card-text">
+            <h3>{person.name}</h3>
+            <p>{person.position}</p>
+          </div>
+          <div className="qr" role="img" aria-label={`QR code for ${person.name}`} dangerouslySetInnerHTML={{ __html: qr }} />
         </div>
-        <div className="qr" role="img" aria-label={`QR code for ${person.name}`} dangerouslySetInnerHTML={{ __html: qr }} />
-      </div>
+      )}
       {tempPin && <TempPin pin={tempPin} />}
     </div>
   )
