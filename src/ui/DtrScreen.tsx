@@ -111,7 +111,7 @@ export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
         ))}
       </fieldset>
       {failed && <p role="alert" className="field-error">Something went wrong. Please reload the page.</p>}
-      {people && shown.length === 0 && <p className="empty">No one to show. Tick a type above.</p>}
+      {people && shown.length === 0 && <p className="empty">No one to show. Tick a type above, or add people first.</p>}
       <ul className="day-list">
         {shown.map((p) => (
           <li key={p.id} className="dtr-person">
