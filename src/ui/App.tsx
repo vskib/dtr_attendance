@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { openDb } from '../core/db'
 import { Header } from './Header'
 import { Officer, type Block } from './Officer'
+import { Station } from './Station'
 import './app.css'
 
 const db = openDb()
@@ -29,28 +30,16 @@ function useRoute(block: MutableRefObject<Block>): { hash: string; refusals: num
 export function App() {
   const block = useRef<Block>(null)
   const { hash, refusals } = useRoute(block)
-  const officer = hash === '#/officer'
   return (
     <main>
-      <Header
-        tools={
-          officer ? undefined : (
-            <a href="#/officer" className="btn link">
-              Officer
-            </a>
-          )
-        }
-      />
-      {officer ? <Officer db={db} blockRef={block} refusals={refusals} /> : <Station />}
+      {hash === '#/officer' ? (
+        <>
+          <Header />
+          <Officer db={db} blockRef={block} refusals={refusals} />
+        </>
+      ) : (
+        <Station db={db} />
+      )}
     </main>
-  )
-}
-
-// Placeholder: the real Station view is built in Task 6.
-function Station() {
-  return (
-    <section className="panel station">
-      <h1>Scan your card</h1>
-    </section>
   )
 }

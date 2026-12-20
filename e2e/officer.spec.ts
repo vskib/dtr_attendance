@@ -2,16 +2,9 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 import { createHash } from 'node:crypto'
+import { idbAll, register } from './helpers'
 
 const GENERIC_ERROR = 'Something went wrong. Nothing was saved. Please try again.'
-
-async function register(page: Page, name: string, position: string, type?: string) {
-  await page.getByRole('button', { name: 'Add person' }).click()
-  await page.getByLabel('Name').fill(name)
-  await page.getByLabel('Position').fill(position)
-  if (type) await page.getByLabel('Type').selectOption({ label: type })
-  await page.getByRole('button', { name: 'Register' }).click()
-}
 
 async function registerAndFinish(page: Page, name: string, position: string) {
   await register(page, name, position)
@@ -28,22 +21,6 @@ async function slowDigest(page: Page, ms = 400) {
       return new Promise((r) => setTimeout(r, delay)).then(() => (orig as any).apply(this, args))
     } as typeof orig
   }, ms)
-}
-
-async function idbAll(page: Page, store: string): Promise<Record<string, unknown>[]> {
-  return page.evaluate(
-    (name) =>
-      new Promise((resolve, reject) => {
-        const open = indexedDB.open('barangay-dtr')
-        open.onerror = () => reject(open.error)
-        open.onsuccess = () => {
-          const req = open.result.transaction(name).objectStore(name).getAll()
-          req.onsuccess = () => (open.result.close(), resolve(req.result))
-          req.onerror = () => reject(req.error)
-        }
-      }),
-    store,
-  )
 }
 
 async function decodeQr(page: Page): Promise<string> {
