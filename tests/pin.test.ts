@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { openDb, type AppDb } from '../src/core/db'
-import { PIN_ITERATIONS, CredentialChangedError, changePin, checkPin, isValidPin, makeCredential, randomTempPin } from '../src/core/pin'
+import { PIN_ITERATIONS, changePin, checkPin, isValidPin, makeCredential, randomTempPin } from '../src/core/pin'
 
 let db: AppDb
 let dbName: string
@@ -8,12 +8,14 @@ const id = '11111111-1111-4111-8111-111111111111'
 const now = new Date('2026-12-21T01:00:00.000Z')
 const right = '4821'
 const wrong = '0000'
+const cardId = 'card-1'
 
 beforeEach(async () => {
   dbName = `test-${crypto.randomUUID()}`
   db = openDb(dbName)
   await db.open()
   await db.credentials.put(await makeCredential(id, right, false))
+  await db.cards.add({ id: cardId, personId: id, tokenHash: 'h', issuedAtUtc: now.toISOString(), revokedAtUtc: null })
 })
 afterEach(async () => {
   db.close()
@@ -41,9 +43,9 @@ test('makeCredential stores iterations, hex salt and hash, and the given flag', 
 })
 
 test('the right PIN is accepted with its mustChange flag', async () => {
-  expect(await checkPin(db, id, right, now)).toEqual({ kind: 'ok', mustChange: false })
+  expect(await checkPin(db, id, right, now)).toMatchObject({ kind: 'ok', mustChange: false })
   await db.credentials.put(await makeCredential(id, right, true))
-  expect(await checkPin(db, id, right, now)).toEqual({ kind: 'ok', mustChange: true })
+  expect(await checkPin(db, id, right, now)).toMatchObject({ kind: 'ok', mustChange: true })
 })
 
 test('third wrong PIN locks, and the right PIN is then refused', async () => {
@@ -76,7 +78,7 @@ test('3 wrong PINs submitted at once still lock', async () => {
 test('a correct PIN resets the count', async () => {
   await checkPin(db, id, wrong, now)
   await checkPin(db, id, wrong, now)
-  expect(await checkPin(db, id, right, now)).toEqual({ kind: 'ok', mustChange: false })
+  expect(await checkPin(db, id, right, now)).toMatchObject({ kind: 'ok', mustChange: false })
   expect(await checkPin(db, id, wrong, now)).toEqual({ kind: 'wrong', attemptsLeft: 2 })
 })
 
@@ -87,25 +89,34 @@ test('two people with the same PIN have different salts and hashes', async () =>
   expect(a.hash).not.toBe(b.hash)
 })
 
+async function verified(): Promise<{ credentialHash: string; cardId: string }> {
+  return { credentialHash: (await db.credentials.get(id))!.hash, cardId }
+}
+
+test('checkPin reports the hash of the credential it verified', async () => {
+  const result = await checkPin(db, id, right, now)
+  expect(result).toEqual({ kind: 'ok', mustChange: false, credentialHash: (await db.credentials.get(id))!.hash })
+})
+
 test('changePin sets the new PIN, clears mustChange and writes an audit row', async () => {
   await db.credentials.put(await makeCredential(id, right, true))
-  await changePin(db, id, '7305', now)
+  expect(await changePin(db, id, '7305', now, await verified())).toEqual({ kind: 'changed' })
   expect(await db.credentials.get(id)).toMatchObject({ mustChange: false, failedAttempts: 0, lockedAtUtc: null })
   expect(await checkPin(db, id, right, now)).toEqual({ kind: 'wrong', attemptsLeft: 2 })
-  expect(await checkPin(db, id, '7305', now)).toEqual({ kind: 'ok', mustChange: false })
+  expect(await checkPin(db, id, '7305', now)).toMatchObject({ kind: 'ok', mustChange: false })
   expect((await auditRows()).at(-1)).toMatchObject({ actor: 'employee', action: 'pin_changed', personId: id, reason: 'first use', atUtc: now.toISOString() })
 })
 
 test('changePin rejects an invalid PIN and writes nothing', async () => {
   const before = await db.credentials.get(id)
-  await expect(changePin(db, id, '12', now)).rejects.toThrow()
+  await expect(changePin(db, id, '12', now, await verified())).rejects.toThrow()
   expect(await db.credentials.get(id)).toEqual(before)
   expect(await auditRows()).toHaveLength(0)
 })
 
 test('an unknown person throws and writes nothing', async () => {
   await expect(checkPin(db, 'nobody', right, now)).rejects.toThrow()
-  await expect(changePin(db, 'nobody', '1234', now)).rejects.toThrow()
+  await expect(changePin(db, 'nobody', '1234', now, { credentialHash: 'x', cardId })).rejects.toThrow()
   expect(await db.credentials.count()).toBe(1)
   expect(await auditRows()).toHaveLength(0)
 })
@@ -115,25 +126,43 @@ test('checkPin uses the new credential when it is replaced while deriving', asyn
   const pending = checkPin(db, id, right, now)
   await db.credentials.put(replacement)
   expect(await pending).toEqual({ kind: 'wrong', attemptsLeft: 2 })
-  expect(await checkPin(db, id, '7305', now)).toEqual({ kind: 'ok', mustChange: false })
+  expect(await checkPin(db, id, '7305', now)).toMatchObject({ kind: 'ok', mustChange: false })
 })
 
-test('changePin on a locked person rejects and changes nothing', async () => {
+test('changePin on a locked person returns locked and changes nothing', async () => {
+  const v = await verified()
   for (let i = 0; i < 3; i++) await checkPin(db, id, wrong, now)
   const credential = await db.credentials.get(id)
   const audit = await auditRows()
-  await expect(changePin(db, id, '7305', now)).rejects.toThrow('locked')
+  expect(await changePin(db, id, '7305', now, v)).toEqual({ kind: 'locked' })
   expect(await db.credentials.get(id)).toEqual(credential)
   expect(await auditRows()).toEqual(audit)
 })
 
-test('changePin racing a reset does not overwrite the reset', async () => {
-  await db.credentials.put(await makeCredential(id, right, true))
+test('changePin with a revoked card returns revokedCard and changes nothing', async () => {
+  await db.cards.update(cardId, { revokedAtUtc: now.toISOString() })
+  const before = await db.credentials.get(id)
+  expect(await changePin(db, id, '7305', now, await verified())).toEqual({ kind: 'revokedCard' })
+  expect(await db.credentials.get(id)).toEqual(before)
+  expect(await auditRows()).toHaveLength(0)
+})
+
+test('changePin with a credential that is not the verified one returns stale and writes nothing', async () => {
+  const v = await verified()
   const reset = await makeCredential(id, '1357', true)
-  const pending = changePin(db, id, '7305', now)
-  const settled = pending.then(() => null, (e: unknown) => e)
   await db.credentials.put(reset)
-  expect(await settled).toBeInstanceOf(CredentialChangedError)
+  expect(await changePin(db, id, '7305', now, v)).toEqual({ kind: 'stale' })
+  expect(await db.credentials.get(id)).toEqual(reset)
+  expect(await auditRows()).toHaveLength(0)
+})
+
+test('changePin racing a reset while it derives does not overwrite the reset', async () => {
+  await db.credentials.put(await makeCredential(id, right, true))
+  const v = await verified()
+  const reset = await makeCredential(id, '1357', true)
+  const pending = changePin(db, id, '7305', now, v)
+  await db.credentials.put(reset)
+  expect(await pending).toEqual({ kind: 'stale' })
   expect(await db.credentials.get(id)).toEqual(reset)
   expect(await auditRows()).toHaveLength(0)
 })

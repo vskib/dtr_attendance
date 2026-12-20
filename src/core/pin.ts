@@ -39,7 +39,7 @@ export async function makeCredential(personId: string, pin: string, mustChange: 
   }
 }
 
-export type PinResult = { kind: 'ok'; mustChange: boolean } | { kind: 'wrong'; attemptsLeft: number } | { kind: 'locked' }
+export type PinResult = { kind: 'ok'; mustChange: boolean; credentialHash: string } | { kind: 'wrong'; attemptsLeft: number } | { kind: 'locked' }
 
 export async function checkPin(db: AppDb, personId: string, pin: string, now: Date): Promise<PinResult> {
   for (;;) {
@@ -55,7 +55,7 @@ export async function checkPin(db: AppDb, personId: string, pin: string, now: Da
       if (cur.hash !== seen.hash) return null // changed while we were deriving: start over
       if (sameHash(derived, cur.hash)) {
         if (cur.failedAttempts !== 0) await db.credentials.update(personId, { failedAttempts: 0 })
-        return { kind: 'ok', mustChange: cur.mustChange }
+        return { kind: 'ok', mustChange: cur.mustChange, credentialHash: cur.hash }
       }
       const failedAttempts = cur.failedAttempts + 1
       if (failedAttempts < MAX_ATTEMPTS) {
@@ -71,21 +71,30 @@ export async function checkPin(db: AppDb, personId: string, pin: string, now: Da
   }
 }
 
-export class CredentialChangedError extends Error {
-  constructor() { super('credential changed while the PIN was being changed') }
-}
+export type ChangePinResult = { kind: 'changed' } | { kind: 'locked' } | { kind: 'revokedCard' } | { kind: 'stale' }
 
-export async function changePin(db: AppDb, personId: string, newPin: string, now: Date): Promise<void> {
+/**
+ * `verified` is what checkPin and the card lookup established. Nothing is written unless the card is still
+ * valid, the person is not locked and the credential is still the one that was verified.
+ */
+export async function changePin(
+  db: AppDb,
+  personId: string,
+  newPin: string,
+  now: Date,
+  verified: { credentialHash: string; cardId: string },
+): Promise<ChangePinResult> {
   if (!isValidPin(newPin)) throw new Error('PIN must be 4 digits')
-  const seen = await db.credentials.get(personId)
-  if (!seen) throw new Error('unknown person')
   const credential = await makeCredential(personId, newPin, false)
-  await db.transaction('rw', db.credentials, db.audit, async () => {
+  return db.transaction('rw', db.credentials, db.cards, db.audit, async (): Promise<ChangePinResult> => {
     const cur = await db.credentials.get(personId)
     if (!cur) throw new Error('unknown person')
-    if (cur.lockedAtUtc) throw new Error('locked')
-    if (cur.hash !== seen.hash) throw new CredentialChangedError() // e.g. an officer reset it meanwhile
+    const card = await db.cards.get(verified.cardId)
+    if (!card || card.revokedAtUtc !== null) return { kind: 'revokedCard' }
+    if (cur.lockedAtUtc) return { kind: 'locked' }
+    if (cur.hash !== verified.credentialHash) return { kind: 'stale' }
     await db.credentials.put(credential)
     await db.audit.add({ atUtc: now.toISOString(), actor: 'employee', action: 'pin_changed', personId, reason: 'first use' })
+    return { kind: 'changed' }
   })
 }

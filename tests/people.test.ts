@@ -40,7 +40,7 @@ test('token is 22 base64url characters; new credential has mustChange true', asy
   expect(token).toMatch(/^[A-Za-z0-9_-]{22}$/)
   expect(tempPin).toMatch(/^\d{4}$/)
   expect(await db.credentials.get(person.id)).toMatchObject({ mustChange: true, failedAttempts: 0, lockedAtUtc: null })
-  expect(await checkPin(db, person.id, tempPin, now)).toEqual({ kind: 'ok', mustChange: true })
+  expect(await checkPin(db, person.id, tempPin, now)).toMatchObject({ kind: 'ok', mustChange: true })
 })
 
 test('registration records the person and its audit row', async () => {
@@ -92,14 +92,14 @@ test('unlock keeps the PIN; resetPin clears the lock, sets mustChange, and the o
 
   await unlock(db, person.id, 'came to office', now)
   expect(await db.credentials.get(person.id)).toMatchObject({ failedAttempts: 0, lockedAtUtc: null })
-  expect(await checkPin(db, person.id, tempPin, now)).toEqual({ kind: 'ok', mustChange: true })
+  expect(await checkPin(db, person.id, tempPin, now)).toMatchObject({ kind: 'ok', mustChange: true })
 
   const bad = tempPin === '0000' ? '1111' : '0000'
   for (let i = 0; i < 3; i++) await checkPin(db, person.id, bad, now)
   const { tempPin: fresh } = await resetPin(db, person.id, 'forgot', now)
   expect(await db.credentials.get(person.id)).toMatchObject({ mustChange: true, failedAttempts: 0, lockedAtUtc: null })
   if (fresh !== tempPin) expect(await checkPin(db, person.id, tempPin, now)).toMatchObject({ kind: 'wrong' })
-  expect(await checkPin(db, person.id, fresh, now)).toEqual({ kind: 'ok', mustChange: true })
+  expect(await checkPin(db, person.id, fresh, now)).toMatchObject({ kind: 'ok', mustChange: true })
 })
 
 test('reissue, reset and unlock reject a blank reason, and record actor, time and reason in audit', async () => {
@@ -137,7 +137,7 @@ test('listPeople is ordered by name and shows who is locked', async () => {
   expect(list.map((x) => [x.person.name, x.locked])).toEqual([['Ana', false], ['Berto', true]])
 })
 
-test('listPeople ignores case and accents and puts Ñ with N', async () => {
-  for (const name of ['zed', 'Ñora', 'bea', 'Olga', 'Ana', 'Nina', 'Álvaro']) await registerPerson(db, { ...input, name }, now)
-  expect((await listPeople(db)).map((x) => x.person.name)).toEqual(['Álvaro', 'Ana', 'bea', 'Nina', 'Ñora', 'Olga', 'zed'])
+test('listPeople ignores case and accents, and sorts Ñ as its own letter after N', async () => {
+  for (const name of ['zed', 'Ña', 'bea', 'Olga', 'Ana', 'Nz', 'Álvaro']) await registerPerson(db, { ...input, name }, now)
+  expect((await listPeople(db)).map((x) => x.person.name)).toEqual(['Álvaro', 'Ana', 'bea', 'Nz', 'Ña', 'Olga', 'zed'])
 })

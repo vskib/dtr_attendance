@@ -20,6 +20,21 @@ afterEach(async () => {
   await db.delete()
 })
 
+const TEMP = '1111'
+/** A person who is still on a known temporary PIN. */
+async function firstUse() {
+  const r = await registerPerson(db, { name: 'Ana', position: 'Clerk', personType: 'staff' }, base)
+  await db.credentials.put(await makeCredential(r.person.id, TEMP, true))
+  return r
+}
+
+/** A clock that runs `onCall[n]` (not awaited) when it is read for the n-th time, to land a change at an exact step. */
+function racingClock(onCall: Record<number, () => Promise<unknown>>) {
+  let n = 0
+  const started: Promise<unknown>[] = []
+  return { now: () => { const f = onCall[++n]; if (f) started.push(f()); return new Date(base.getTime()) }, settle: () => Promise.all(started) }
+}
+
 /** A person who already has their own PIN. */
 async function enrolled() {
   const r = await registerPerson(db, { name: 'Juan', position: 'Kagawad', personType: 'official' }, base)
@@ -65,11 +80,14 @@ test('a clock set back 2 hours still records', async () => {
   expect(r).toMatchObject({ kind: 'recorded', slot: 'am_out' })
 })
 
-test('the saved time is the same reading that was checked', async () => {
+test('the saved time is the one reading taken inside decide', async () => {
   const { token } = await enrolled()
-  const r = await clockIn(db, { token, pin: PIN }, at(5 * HOUR))
-  expect(r).toMatchObject({ kind: 'recorded', atUtc: at(5 * HOUR)().toISOString() })
-  expect((await db.log.toArray())[0].atUtc).toBe(at(5 * HOUR)().toISOString())
+  let calls = 0
+  let last = new Date(0)
+  const clock = () => (last = new Date(base.getTime() + ++calls * HOUR))
+  const r = await clockIn(db, { token, pin: PIN }, clock)
+  expect(r).toMatchObject({ kind: 'recorded', atUtc: last.toISOString() })
+  expect((await db.log.toArray())[0].atUtc).toBe(last.toISOString())
 })
 
 test('same clock-in submitted twice at once saves one entry and the chain verifies', async () => {
@@ -116,7 +134,8 @@ test('wrong PIN saves no entry', async () => {
 })
 
 test('temporary PIN: gives mustChangePin with no entry; with a valid newPin it records and the new PIN works next time', async () => {
-  const { token, tempPin } = await registerPerson(db, { name: 'Ana', position: 'Clerk', personType: 'staff' }, base)
+  const { token, person } = await firstUse()
+  const tempPin = TEMP
   expect(await clockIn(db, { token, pin: tempPin }, at(0))).toEqual({ kind: 'mustChangePin' })
   expect(await db.log.count()).toBe(0)
   expect(await clockIn(db, { token, pin: tempPin, newPin: '7305' }, at(0))).toMatchObject({ kind: 'recorded', slot: 'am_in' })
@@ -130,20 +149,100 @@ test('a newPin is ignored when no change is needed', async () => {
 })
 
 test('newPin equal to the temporary PIN, or not 4 digits, gives badNewPin with no entry', async () => {
-  const { token, tempPin } = await registerPerson(db, { name: 'Ana', position: 'Clerk', personType: 'staff' }, base)
+  const { token, person } = await firstUse()
+  const tempPin = TEMP
   for (const newPin of [tempPin, '12', 'abcd', '']) {
     expect(await clockIn(db, { token, pin: tempPin, newPin }, at(0))).toEqual({ kind: 'badNewPin' })
   }
   expect(await db.log.count()).toBe(0)
   expect(await db.audit.count()).toBe(1) // only person_registered: the temporary PIN stays in force
-  expect(await checkPin(db, (await db.people.toArray())[0].id, tempPin, base)).toEqual({ kind: 'ok', mustChange: true })
+  expect(await checkPin(db, person.id, tempPin, base)).toMatchObject({ kind: 'ok', mustChange: true })
 })
 
 test('first-use submitted twice at once saves exactly one entry and the chain verifies', async () => {
-  const { token, tempPin } = await registerPerson(db, { name: 'Ana', position: 'Clerk', personType: 'staff' }, base)
+  const { token, person } = await firstUse()
+  const tempPin = TEMP
   const results = await Promise.all([1, 2].map(() => clockIn(db, { token, pin: tempPin, newPin: '7305' }, at(0))))
   expect(results.map((r) => r.kind).sort()).toEqual(['recorded', 'tooSoon'])
   expect(await db.log.count()).toBe(1)
   expect(await verifyDbChain(db)).toMatchObject({ ok: true, count: 1 })
   expect(await clockIn(db, { token, pin: '7305' }, at(HOUR))).toMatchObject({ kind: 'recorded' })
+})
+
+// Clock reads in clockIn: 1 identifyCard, 2 checkPin, 3 changePin (first use) or decide, 4 decide (first use).
+test('an officer reset during the PIN change is not overwritten and costs no attempt', async () => {
+  const { token, person } = await firstUse()
+  const reset = await makeCredential(person.id, '2468', true)
+  const auditBefore = await db.audit.count()
+  const clock = racingClock({ 3: () => db.credentials.put(reset) })
+  expect(await clockIn(db, { token, pin: TEMP, newPin: '7305' }, clock.now)).toEqual({ kind: 'mustChangePin' })
+  await clock.settle()
+  expect(await db.credentials.get(person.id)).toEqual(reset)
+  expect(await db.log.count()).toBe(0)
+  expect(await db.audit.count()).toBe(auditBefore)
+})
+
+test('two first-use submissions with different newPins save one entry and one PIN change', async () => {
+  const { token, person } = await firstUse()
+  const results = await Promise.all(['7305', '8416'].map((newPin) => clockIn(db, { token, pin: TEMP, newPin }, at(0))))
+  expect(results.map((r) => r.kind).sort()).toEqual(['recorded', 'wrongPin'])
+  expect(await db.log.count()).toBe(1)
+  expect((await db.audit.toArray()).filter((a) => a.action === 'pin_changed')).toHaveLength(1)
+  expect(await db.credentials.get(person.id)).toMatchObject({ mustChange: false, lockedAtUtc: null })
+  expect(await verifyDbChain(db)).toMatchObject({ ok: true, count: 1 })
+})
+
+test('a person locked during the PIN change gets locked, with nothing saved', async () => {
+  const { token, person } = await firstUse()
+  const lockedAtUtc = base.toISOString()
+  const clock = racingClock({ 3: () => db.credentials.update(person.id, { lockedAtUtc, failedAttempts: 3 }) })
+  const before = await db.credentials.get(person.id)
+  expect(await clockIn(db, { token, pin: TEMP, newPin: '7305' }, clock.now)).toEqual({ kind: 'locked', person })
+  await clock.settle()
+  expect(await db.credentials.get(person.id)).toEqual({ ...before, lockedAtUtc, failedAttempts: 3 })
+  expect(await db.log.count()).toBe(0)
+  expect((await db.audit.toArray()).filter((a) => a.action === 'pin_changed')).toHaveLength(0)
+})
+
+test('a card reissued during the PIN check on first use gives revokedCard and changes nothing', async () => {
+  const { token, person } = await firstUse()
+  const clock = racingClock({ 2: () => reissueCard(db, person.id, 'lost card', base) })
+  const before = await db.credentials.get(person.id)
+  const auditBefore = (await db.audit.count()) + 1 // the reissue itself
+  expect(await clockIn(db, { token, pin: TEMP, newPin: '7305' }, clock.now)).toEqual({ kind: 'revokedCard' })
+  await clock.settle()
+  expect(await db.credentials.get(person.id)).toEqual(before)
+  expect(await db.log.count()).toBe(0)
+  expect(await db.audit.count()).toBe(auditBefore)
+})
+
+test('a card reissued during the PIN check on the normal path gives revokedCard and saves nothing', async () => {
+  const { token, person } = await enrolled()
+  const clock = racingClock({ 2: () => reissueCard(db, person.id, 'lost card', base) })
+  expect(await clockIn(db, { token, pin: PIN }, clock.now)).toEqual({ kind: 'revokedCard' })
+  await clock.settle()
+  expect(await db.log.count()).toBe(0)
+  expect((await db.audit.toArray()).map((a) => a.action)).toEqual(['person_registered', 'card_reissued'])
+  expect(await db.credentials.get(person.id)).toMatchObject({ failedAttempts: 0, lockedAtUtc: null })
+})
+
+test('a person locked just before the append gets locked and nothing is saved', async () => {
+  const { token, person } = await enrolled()
+  const lockedAtUtc = base.toISOString()
+  const clock = racingClock({ 3: () => db.credentials.update(person.id, { lockedAtUtc, failedAttempts: 3 }) })
+  expect(await clockIn(db, { token, pin: PIN }, clock.now)).toEqual({ kind: 'locked', person })
+  await clock.settle()
+  expect(await db.log.count()).toBe(0)
+  expect(await db.credentials.get(person.id)).toMatchObject({ lockedAtUtc, failedAttempts: 3 })
+  expect(await db.audit.count()).toBe(1)
+})
+
+test('an officer reset after the PIN was verified does not refuse that clock-in', async () => {
+  const { token, person } = await enrolled()
+  const reset = await makeCredential(person.id, '2468', true)
+  const clock = racingClock({ 3: () => db.credentials.put(reset) })
+  expect(await clockIn(db, { token, pin: PIN }, clock.now)).toMatchObject({ kind: 'recorded' })
+  await clock.settle()
+  expect(await db.log.count()).toBe(1)
+  expect(await db.credentials.get(person.id)).toEqual(reset)
 })
