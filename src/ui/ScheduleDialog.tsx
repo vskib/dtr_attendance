@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { AppDb, Duty, Week } from '../core/db'
-import { DEFAULT_WEEK, dutyProblem, setSchedule, upcomingSchedules, weekOn, type UpcomingSchedule } from '../core/schedule'
-import { toLocalDate } from '../core/time'
+import { DEFAULT_WEEK, setSchedule, upcomingSchedules, weekOn, type UpcomingSchedule } from '../core/schedule'
+import { dateInWords, toLocalDate } from '../core/time'
 import { BatchPeople, type BatchPerson } from './BatchPrint'
 import { Modal } from './Dialogs'
+import { DutyFields, fromHours, hoursError, toHours, type Hours } from './DutyFields'
 import { useAction } from './useAction'
 
 // index = day of the week in a saved week, 0 = Sunday; shown Monday first
@@ -18,35 +19,12 @@ const DAYS = [
 ]
 const MONDAY = 1
 
-type Hours = { start: string; end: string; hasBreak: boolean; breakStart: string; breakEnd: string }
 type Day = Hours & { on: boolean }
 type Days = Day[] // same order as a saved week
 
-/** A day off still holds the usual hours, so ticking it starts from them. */
-const OFFICE_HOURS: Hours = { start: '08:00', end: '17:00', hasBreak: true, breakStart: '12:00', breakEnd: '13:00' }
-
-function toDay(duty: Duty | null): Day {
-  if (!duty) return { ...OFFICE_HOURS, on: false }
-  const [first, second] = duty
-  if (!second) return { ...OFFICE_HOURS, on: true, start: first.start, end: first.end, hasBreak: false }
-  return { on: true, start: first.start, end: second.end, hasBreak: true, breakStart: first.end, breakEnd: second.start }
-}
-
-function toDuty(d: Day): Duty | null {
-  if (!d.on) return null
-  if (!d.hasBreak) return [{ start: d.start, end: d.end }]
-  return [{ start: d.start, end: d.breakStart }, { start: d.breakEnd, end: d.end }]
-}
-
-function dayError(d: Day): string {
-  const duty = toDuty(d)
-  const problem = duty && dutyProblem(duty)
-  return problem ? `${problem[0].toUpperCase()}${problem.slice(1)}.` : ''
-}
-
-/** '2027-01-04' -> 'January 4, 2027', whatever the time zone of the device */
-const dateInWords = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })
+const toDay = (duty: Duty | null): Day => ({ ...toHours(duty), on: duty !== null })
+const toDuty = (d: Day): Duty | null => (d.on ? fromHours(d) : null)
+const dayError = (d: Day): string => (d.on ? hoursError(d) : '')
 
 /** False while the officer is still typing the date, and for a past one. */
 const canStartOn = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= toLocalDate(new Date())
@@ -127,22 +105,6 @@ export function ScheduleDialog(props: {
     })
   }
 
-  function timeField(index: number, label: string, name: string, key: 'start' | 'end' | 'breakStart' | 'breakEnd', day: Day) {
-    return (
-      <label>
-        {label}
-        <input
-          type="time"
-          aria-label={`${name} ${label.toLowerCase()}`}
-          value={day[key]}
-          onChange={(e) => edit(index, { [key]: e.target.value })}
-          aria-invalid={!!errors[index]}
-          aria-describedby={errors[index] ? `${fieldId}-day-${index}` : undefined}
-        />
-      </label>
-    )
-  }
-
   const waiting = new Set(upcoming.map((u) => u.personId)).size
   return (
     <Modal titleId={titleId} busy={busy} onClose={onClose} className="schedule">
@@ -205,27 +167,12 @@ export function ScheduleDialog(props: {
                     {name}
                   </label>
                   {day.on ? (
-                    <>
-                      <div className="times">
-                        {timeField(index, 'Start', name, 'start', day)}
-                        {timeField(index, 'End', name, 'end', day)}
-                      </div>
-                      <label className="pick">
-                        <input
-                          type="checkbox"
-                          aria-label={`${name} break`}
-                          checked={day.hasBreak}
-                          onChange={(e) => edit(index, { hasBreak: e.target.checked })}
-                        />
-                        Break
-                      </label>
-                      {day.hasBreak && (
-                        <div className="times">
-                          {timeField(index, 'Break start', name, 'breakStart', day)}
-                          {timeField(index, 'Break end', name, 'breakEnd', day)}
-                        </div>
-                      )}
-                    </>
+                    <DutyFields
+                      hours={day}
+                      day={name}
+                      onChange={(change) => edit(index, change)}
+                      errorId={errors[index] ? `${fieldId}-day-${index}` : undefined}
+                    />
                   ) : (
                     <span className="hint">No duty</span>
                   )}

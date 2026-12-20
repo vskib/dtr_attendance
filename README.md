@@ -15,7 +15,7 @@
 
 Cards have a color band and a label by type: Official red, Staff blue, Tanod green, BHW purple, Other gray.
 
-What it does now (phase 1): add people, print their QR cards, scan a card with the camera, enter a PIN, and record the clock-in. It works with no internet after the first visit.
+What it does now: add people, print their QR cards, scan a card with the camera, enter a PIN, and record the clock-in. Each person has a duty schedule, and the Attendance list shows who is on time, late or absent. It works with no internet after the first visit.
 
 ## Install and run
 
@@ -45,6 +45,14 @@ Open the address that `preview` prints (usually http://localhost:4173) in Chrome
 4. Check the printed cards before you press **Done**. After that, the same cards cannot be printed again. You would have to make new ones.
 
 Try it with one made-up person first. Two people with the same name and position get cards that look the same, so hand those out carefully.
+
+## Schedules and attendance
+
+1. On the **Officer** page, press **Schedule** beside a name, or tick several people and press **Set schedule**. Someone with no schedule set has Monday to Friday, 8:00 AM to 5:00 PM, with a break from 12:00 PM to 1:00 PM.
+2. Press **Attendance** to see a day: who is on time, late, absent, or working outside their regular schedule.
+3. **Change duty** gives or removes duty for one date, with a reason. **Note** adds a short note to a person's day.
+
+A scan is always recorded, even on a day off. More in the [duty schedule report](docs/duty-schedule-report.md).
 
 ## Station device
 

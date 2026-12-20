@@ -269,7 +269,7 @@ test('a replaced card and a full day are refused with their own messages', async
     { token: CARD_TOKEN, tempPin, pin },
   )
   await page.goto('/#/')
-  await expect(message(page, 'All 4 times for today are already recorded.')).toBeVisible()
+  await expect(message(page, 'All times for today are already recorded.')).toBeVisible()
   await page.evaluate(async () => {
     const { db, reissueCard } = window.__core
     await reissueCard(db, (await db.people.toArray())[0].id, 'test', new Date())

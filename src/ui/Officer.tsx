@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Mutable
 import type { AppDb } from '../core/db'
 import { listPeople, reissueCard, reissueCards, resetPin, unlock } from '../core/people'
 import { AddPerson } from './AddPerson'
+import { Attendance } from './Attendance'
 import { BatchPeople, BatchPrint, batchNote } from './BatchPrint'
 import { CardPrint, TempPin } from './CardPrint'
 import { CheckDialog, ReasonDialog } from './Dialogs'
@@ -9,6 +10,7 @@ import { TriangleAlert } from './icons'
 import { PeopleList, type Dialog, type Row } from './PeopleList'
 import { ScheduleDialog } from './ScheduleDialog'
 import type { Screen } from './types'
+import { useDialog } from './useDialog'
 
 /** Why leaving the officer page is refused: a one-time card or PIN is on screen, or a save is running. */
 export type Block = 'secret' | 'busy' | null
@@ -19,6 +21,8 @@ const REASON_TEXT = {
   unlock: { title: 'Unlock', note: undefined },
 }
 const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', busy: 'Please wait until this is saved.' }
+
+const TABS = [{ kind: 'list', label: 'People' }, { kind: 'attendance', label: 'Attendance' }] as const
 
 function Done({ onDone }: { onDone: () => void }) {
   return (
@@ -33,13 +37,10 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [screen, setScreen] = useState<Screen>({ kind: 'list' })
-  const [dialog, setDialog] = useState<Dialog | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [refused, setRefused] = useState(false)
   const root = useRef<HTMLDivElement>(null)
-  const opener = useRef<HTMLElement | null>(null)
-  const restoreFocus = useRef(false)
   const seenRefusals = useRef(refusals)
 
   const block: Block = busy ? 'busy' : screen.kind === 'card' || screen.kind === 'batch' || screen.kind === 'pin' ? 'secret' : null
@@ -82,21 +83,7 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
     }
     if (screen.kind !== 'add') heading()?.focus() // the add form focuses its Name field instead
   }, [screen.kind])
-  useEffect(() => {
-    if (dialog || !restoreFocus.current) return
-    restoreFocus.current = false
-    const o = opener.current
-    ;(o?.isConnected ? o : heading())?.focus()
-  }, [dialog])
-
-  const openDialog = (d: Dialog) => {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setDialog(d)
-  }
-  const closeDialog = () => {
-    restoreFocus.current = true
-    setDialog(null)
-  }
+  const { dialog, open: openDialog, close: closeDialog, leave: leaveDialog } = useDialog<Dialog>(heading)
 
   const refresh = useCallback(async () => {
     try {
@@ -138,7 +125,7 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
       await refresh()
       return closeDialog()
     }
-    setDialog(null)
+    leaveDialog()
   }
 
   const notice = (
@@ -196,6 +183,8 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
         </div>
       </section>
     )
+  } else if (screen.kind === 'attendance') {
+    content = <Attendance db={db} onBusy={onBusy} />
   } else {
     content = (
       <PeopleList
@@ -220,6 +209,15 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
           Back to station
         </a>
       </div>
+      {(screen.kind === 'list' || screen.kind === 'attendance') && (
+        <nav className="tabs" aria-label="Officer screens">
+          {TABS.map(({ kind, label }) => (
+            <button key={kind} type="button" className="btn" aria-current={screen.kind === kind ? 'page' : undefined} onClick={() => setScreen({ kind })}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
       {notice}
       {refused && block && (
         <p role="alert" className="notice">

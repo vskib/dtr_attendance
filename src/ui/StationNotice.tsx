@@ -1,18 +1,11 @@
 import type { ReactNode } from 'react'
 import type { ClockResult, Refusal } from '../core/attendance'
-import type { Slot } from '../core/db'
 import { formatLocalTime } from '../core/time'
 import { Check, LockKeyhole, TriangleAlert } from './icons'
+import { SLOT_TEXT } from './types'
 
 /** One full-panel message of the station. */
-export type Notice = { icon: 'check' | 'lock' | 'alert'; text: ReactNode }
-
-const SLOT_TEXT: Record<Slot, string> = {
-  am_in: 'AM arrival',
-  am_out: 'AM departure',
-  pm_in: 'PM arrival',
-  pm_out: 'PM departure',
-}
+export type Notice = { icon: 'check' | 'lock' | 'alert'; text: ReactNode; extra?: string }
 
 export const NO_CAMERA: Notice = { icon: 'alert', text: 'Camera not available. Allow camera access, then try again.' }
 export const NOT_RECORDED: Notice = { icon: 'alert', text: 'Not recorded. Please try again.' }
@@ -30,6 +23,7 @@ export function noticeFor(result: Refusal | Extract<ClockResult, { kind: 'record
             {SLOT_TEXT[result.slot]} <strong>{formatLocalTime(new Date(result.atUtc))}</strong>
           </>
         ),
+        extra: result.onSchedule ? undefined : 'Not on your schedule today.',
       }
     case 'unknownCard':
       return { icon: 'alert', text: 'Card not recognized' }
@@ -40,7 +34,7 @@ export function noticeFor(result: Refusal | Extract<ClockResult, { kind: 'record
     case 'tooSoon':
       return { icon: 'alert', text: 'Already recorded. Wait 1 minute before scanning again.' }
     case 'dayFull':
-      return { icon: 'alert', text: 'All 4 times for today are already recorded.' }
+      return { icon: 'alert', text: 'All times for today are already recorded.' }
   }
 }
 
@@ -54,6 +48,7 @@ export function StationNotice({ notice }: { notice: Notice }) {
         <Icon size={64} />
       </span>
       <h1>{notice.text}</h1>
+      {notice.extra && <p>{notice.extra}</p>}
     </>
   )
 }

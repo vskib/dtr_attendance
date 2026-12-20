@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { verifyDbChain, type ChainResult } from '../core/chain'
 import type { AppDb, Person } from '../core/db'
 import { describeCheck } from './checkResult'
@@ -41,11 +41,13 @@ export function ReasonDialog(props: {
   person?: Person
   note?: string
   children?: ReactNode // shown above the reason
+  startAt?: RefObject<HTMLElement | null> // gets the focus first, instead of the reason
+  check?: () => boolean // false stops the save: something in `children` is wrong, and it says what
   perform: (reason: string) => Promise<void>
   onClose: () => void
   onBusy: (busy: boolean) => void
 }) {
-  const { title, person, note, children, perform, onClose, onBusy } = props
+  const { title, person, note, children, startAt, check, perform, onClose, onBusy } = props
   const titleId = useId()
   const fieldId = useId()
   const [reason, setReason] = useState('')
@@ -53,12 +55,14 @@ export function ReasonDialog(props: {
   const { run, busy, error } = useAction(onBusy)
   // after the dialog opens, which focuses its first control: that can be the list in `children`
   const field = useRef<HTMLInputElement>(null)
-  useEffect(() => field.current?.focus(), [])
+  useEffect(() => (startAt ?? field).current?.focus(), [])
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    if (!reason.trim()) return setBlank(true)
-    setBlank(false)
+    const ok = check?.() ?? true
+    const noReason = !reason.trim()
+    setBlank(noReason)
+    if (!ok || noReason) return
     void run(() => perform(reason))
   }
 

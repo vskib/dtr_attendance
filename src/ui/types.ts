@@ -1,4 +1,11 @@
-import type { Person, PersonType } from '../core/db'
+import type { Person, PersonType, Slot } from '../core/db'
+
+export const SLOT_TEXT: Record<Slot, string> = {
+  am_in: 'AM arrival',
+  am_out: 'AM departure',
+  pm_in: 'PM arrival',
+  pm_out: 'PM departure',
+}
 
 export const TYPES: { value: PersonType; label: string; color: string }[] = [
   { value: 'official', label: 'Official', color: '#b8331a' },
@@ -14,6 +21,7 @@ export interface IssuedCard { person: Person; token: string }
 
 export type Screen =
   | { kind: 'list' }
+  | { kind: 'attendance' }
   | { kind: 'add' }
   | { kind: 'card'; person: Person; token: string; tempPin?: string }
   | { kind: 'batch'; cards: IssuedCard[] }

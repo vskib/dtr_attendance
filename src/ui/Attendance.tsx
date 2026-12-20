@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { listDay, type DayRow } from '../core/dayList'
+import type { AppDb } from '../core/db'
+import { addDays, dateWithDay, formatLocalTime, toLocalDate } from '../core/time'
+import { ChangeDutyDialog, NoteDialog } from './DayDialogs'
+import { dayLabels, dutyText } from './dayLabels'
+import { SLOT_TEXT } from './types'
+import { useDialog } from './useDialog'
+
+type List = { date: string; now: Date; rows: DayRow[] } // now = when it was read
+type DayDialog = { kind: 'duty' | 'note'; row: DayRow; date: string }
+
+/** Everyone's attendance on one day, starting with today. */
+export function Attendance({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) => void }) {
+  const [date, setDate] = useState(() => toLocalDate(new Date()))
+  const [typed, setTyped] = useState(date) // the date field, which can be unfinished
+  const [list, setList] = useState<List | null>(null)
+  const [failed, setFailed] = useState(false)
+  const chosen = useRef<string | null>(null) // null = today, whatever date that is when the list is read
+  const latest = useRef(0)
+  const title = useRef<HTMLHeadingElement>(null)
+  const { dialog, open, close } = useDialog<DayDialog>(() => title.current)
+
+  const load = useCallback(async () => {
+    const id = ++latest.current // an older, slower read is ignored
+    const now = new Date()
+    const day = chosen.current ?? toLocalDate(now)
+    setDate(day)
+    setTyped(day)
+    setFailed(false)
+    try {
+      const rows = await listDay(db, day, now)
+      if (id === latest.current) setList({ date: day, now, rows })
+    } catch {
+      if (id === latest.current) setFailed(true)
+    }
+  }, [db])
+
+  useEffect(() => {
+    void load()
+    const onVisible = () => {
+      if (!document.hidden) void load()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [load])
+
+  function show(day: string) {
+    chosen.current = day === toLocalDate(new Date()) ? null : day
+    void load()
+  }
+
+  const current = list?.date === date ? list : null // never the rows of another date
+  const onDuty = current?.rows.filter((r) => r.result.status !== 'off') ?? []
+  const off = current?.rows.filter((r) => r.result.status === 'off') ?? []
+  const item = (row: DayRow) => (
+    <PersonDay key={row.person.id} row={row} list={current!} onOpen={(kind) => open({ kind, row, date })} />
+  )
+  const dialogProps = dialog && {
+    db,
+    row: dialog.row,
+    date: dialog.date,
+    onBusy,
+    onClose: close,
+    onSaved: async () => {
+      await load()
+      close()
+    },
+  }
+
+  return (
+    <section className="panel admin">
+      <div className="toolbar">
+        <h1 ref={title} tabIndex={-1} className="page-title">Attendance</h1>
+        <div className="day-picker">
+          <button type="button" className="btn" onClick={() => show(addDays(date, -1))}>
+            Previous day
+          </button>
+          <input
+            type="date"
+            aria-label="Date"
+            min="2000-01-01"
+            max="2099-12-31"
+            value={typed}
+            onChange={(e) => {
+              setTyped(e.target.value)
+              // while the year is being typed, the field holds years like 0002
+              if (e.target.value && e.target.validity.valid) show(e.target.value)
+            }}
+            onBlur={() => setTyped(date)}
+          />
+          <button type="button" className="btn" onClick={() => show(addDays(date, 1))}>
+            Next day
+          </button>
+        </div>
+      </div>
+      <h2 className="day-title" aria-live="polite" aria-atomic="true">
+        {dateWithDay(date)}
+      </h2>
+      {failed && (
+        <p role="alert" className="field-error">
+          Something went wrong. Please reload the page.
+        </p>
+      )}
+      {!current && !failed && <p className="empty">Loading…</p>}
+      {current?.rows.length === 0 && <p className="empty">No one had been added yet on this day.</p>}
+      {onDuty.length > 0 && <ul className="day-list">{onDuty.map(item)}</ul>}
+      {off.length > 0 && (
+        <>
+          <h2 className="group-title">No duty</h2>
+          <ul className="day-list">{off.map(item)}</ul>
+        </>
+      )}
+      {dialogProps && (dialog.kind === 'duty' ? <ChangeDutyDialog {...dialogProps} /> : <NoteDialog {...dialogProps} />)}
+    </section>
+  )
+}
+
+function PersonDay({ row, list, onOpen }: { row: DayRow; list: List; onOpen: (kind: DayDialog['kind']) => void }) {
+  const { person, day, entries, result, note } = row
+  return (
+    <li>
+      <div className="who">
+        <h3>{person.name}</h3>
+        <p>{person.position}</p>
+        {/* in the group of people who are off, the heading says it */}
+        {result.status !== 'off' && <p>{dutyText(day.duty)}</p>}
+      </div>
+      <dl className="scans">
+        {entries.map((e) => (
+          <div key={e.id}>
+            <dt>{SLOT_TEXT[e.slot]}</dt>
+            <dd>{formatLocalTime(new Date(e.atUtc))}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="day-notes">
+        {dayLabels(row, list.date, list.now).map(({ text, tone }) => (
+          <span key={text} data-testid="label" className={`tag ${tone}`}>
+            {text}
+          </span>
+        ))}
+        {day.reason && <p>Duty changed: {day.reason}</p>}
+        {note && <p>Note: {note}</p>}
+      </div>
+      <div className="actions">
+        <button type="button" className="btn" aria-label={`Change duty for ${person.name}`} onClick={() => onOpen('duty')}>
+          Change duty
+        </button>
+        <button type="button" className="btn" aria-label={`Note for ${person.name}`} onClick={() => onOpen('note')}>
+          Note
+        </button>
+      </div>
+    </li>
+  )
+}

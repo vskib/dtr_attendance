@@ -19,6 +19,12 @@ export function daySlots(duty: Duty | null): readonly Slot[] {
   return ['am_in', 'pm_out']
 }
 
+/** True once the last block of that day's duty has ended. */
+export function dutyOver(duty: Duty, date: string, now: Date): boolean {
+  const today = toLocalDate(now)
+  return date < today || (date === today && localMinutes(now) >= toMinutes(duty[duty.length - 1].end))
+}
+
 export interface DayResult {
   /** notYet: no scans, and either the duty has not ended or the person was registered that day. */
   status: 'off' | 'notYet' | 'absent' | 'present'
@@ -38,8 +44,7 @@ export function dayResult(i: { day: DayDuty; entries: Scan[]; date: string; regi
   }
   if (!duty) return entries.length > 0 ? result : { ...result, status: 'off' }
 
-  const today = toLocalDate(now)
-  const over = date < today || (date === today && localMinutes(now) >= toMinutes(duty[duty.length - 1].end))
+  const over = dutyOver(duty, date, now)
   if (entries.length === 0) return { ...result, status: over && date > registeredOn ? 'absent' : 'notYet' }
 
   const slots = daySlots(duty)

@@ -105,6 +105,7 @@ header, .toolbar, li { display: flex; align-items: center; justify-content: spac
 .notice-text:empty { position: absolute; }
 .notice-text h1 { max-width: 1050px; text-wrap: balance; }
 .notice-text h1 strong { display: block; margin-top: 12px; font-size: 1.75em; font-weight: 800; }
+.notice-text p { margin-top: 24px; font-size: var(--text-support); font-weight: 640; color: #952710; }
 .notice-icon { display: grid; place-items: center; width: 100px; height: 100px; margin: 0 auto 30px; border-radius: 50%; background: var(--ink); color: #fff; }
 .notice-icon.problem { background: var(--brick); }
 .message .btn { min-height: 64px; padding-inline: 36px; font-size: 26px; }
@@ -164,6 +165,25 @@ dialog .actions { justify-content: flex-end; margin-top: 26px; }
 .schedule .copy { min-height: 48px; margin: 0 0 12px 190px; }
 .save-bar { position: sticky; bottom: 0; margin: 0 calc(-1 * var(--pad)); padding: 14px var(--pad); border-top: 1px solid #b7b3ad; background: #fff; }
 .save-bar .actions { margin: 0; }
+
+/* attendance list */
+.tabs { display: flex; gap: 12px; }
+.tabs .btn { min-width: 150px; background: none; }
+.tabs .btn[aria-current] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.day-picker { display: flex; align-items: center; gap: 12px; }
+.day-picker input { width: 190px; min-height: 50px; }
+.day-title { margin: 24px 0 18px; font-size: 28px; }
+.group-title { margin: 34px 0 12px; font-size: 23px; }
+.day-list li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 1.2fr) auto; align-items: start; gap: 12px 24px; }
+.day-list .actions { flex-wrap: nowrap; }
+.scans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; line-height: 1.3; }
+.scans dt { color: var(--muted); font-size: 16px; }
+.scans dd { font-weight: 640; }
+.day-notes { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.day-notes p { flex-basis: 100%; min-width: 0; margin: 0; }
+.tag.good { background: #e9f3ea; color: #23592f; }
+.tag.plain { background: #efedea; color: var(--ink); }
+dialog:not(.schedule) .times { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 8px; }
 
 /* card screen */
 .ready { display: flex; flex-wrap: wrap; align-items: center; gap: 44px; margin: 42px 0; }
@@ -232,6 +252,7 @@ h1:focus { outline: none; }
 /* the break goes on a second line, under the day */
 @media (max-width: 1120px) {
   .day { grid-template-columns: 172px 1fr; gap: 8px 18px; }
+  .day-list li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 670px) {
   main { --gutter: 14px; }
@@ -244,6 +265,13 @@ h1:focus { outline: none; }
   .admin { padding: 18px; }
   .page-title { font-size: 34px; }
   .actions .btn { padding: 10px; font-size: 16px; }
+  .tabs .btn { flex: 1; min-width: 0; }
+  .day-picker { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .day-picker input { grid-area: 1 / 1 / 2 / 3; width: 100%; }
+  .day-title { font-size: 24px; }
+  .day-list li { grid-template-columns: minmax(0, 1fr); }
+  .day-list li > :empty { display: none; }
+  dialog { padding: 24px 18px; }
   .schedule { --pad: 18px; padding: 24px var(--pad) 0; }
   .applies .hint { line-height: inherit; }
   .day { grid-template-columns: 1fr; gap: 8px; }
