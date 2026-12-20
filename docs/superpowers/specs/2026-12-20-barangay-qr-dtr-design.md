@@ -207,3 +207,9 @@ The build runs in phases. Each phase ends with a report: files created or change
 5. Because tokens are stored only as hashes, an existing card cannot be printed again. A reprint always issues a new token and revokes the old card.
 6. A PIN reset also clears a lockout. An unlock keeps the current PIN.
 7. The PIN screen returns to the scanner after 30 seconds without a key press, and nothing is saved.
+
+**Decided by the owner on Dec 20, 2026**
+
+- The screens follow the owner's Figma design.
+- Officers and the approver log in with Supabase Auth, not the 4-digit PIN shown in the Figma design.
+- Hosting is Vercel, deployed from GitHub.
