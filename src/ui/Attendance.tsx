@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { listDay, type DayRow } from '../core/dayList'
-import type { AppDb } from '../core/db'
+import type { AppDb, PersonType } from '../core/db'
 import { addDays, dateWithDay, formatLocalTime, toLocalDate } from '../core/time'
 import { CorrectionDialog } from './CorrectionDialog'
 import { ChangeDutyDialog, NoteDialog } from './DayDialogs'
 import { dayLabels, dutyText } from './dayLabels'
 import { SpecialDayDialog } from './SpecialDayDialog'
-import { SLOT_TEXT } from './types'
+import { SLOT_TEXT, TYPES } from './types'
 import { useDialog } from './useDialog'
 import { CalendarCheck } from './icons'
 
@@ -23,6 +23,7 @@ export function Attendance({ db, onBusy, canEdit }: { db: AppDb; onBusy: (busy: 
   const chosen = useRef<string | null>(null) // null = today, whatever date that is when the list is read
   const latest = useRef(0)
   const title = useRef<HTMLHeadingElement>(null)
+  const [category, setCategory] = useState<PersonType | 'all'>('all')
   const { dialog, open, close } = useDialog<DayDialog>(() => title.current)
 
   const load = useCallback(async () => {
@@ -55,8 +56,11 @@ export function Attendance({ db, onBusy, canEdit }: { db: AppDb; onBusy: (busy: 
   }
 
   const current = list?.date === date ? list : null // never the rows of another date
-  const onDuty = current?.rows.filter((r) => r.result.status !== 'off') ?? []
-  const off = current?.rows.filter((r) => r.result.status === 'off') ?? []
+  const count = (type: PersonType) => current?.rows.filter((r) => r.person.personType === type).length ?? 0
+  // in each group, people on duty come first
+  const groups = TYPES.filter((t) => category === 'all' || category === t.value)
+    .map((t) => ({ ...t, rows: (current?.rows ?? []).filter((r) => r.person.personType === t.value).sort((a, b) => Number(a.result.status === 'off') - Number(b.result.status === 'off')) }))
+    .filter((g) => g.rows.length > 0)
   const item = (row: DayRow) => (
     <PersonDay key={row.person.id} row={row} list={current!} canEdit={canEdit} onOpen={(kind) => open({ kind, row, date })} />
   )
@@ -105,6 +109,14 @@ export function Attendance({ db, onBusy, canEdit }: { db: AppDb; onBusy: (busy: 
       <h2 className="day-title" aria-live="polite" aria-atomic="true">
         {dateWithDay(date)}
       </h2>
+      <div className="categories" role="group" aria-label="Category">
+        {[{ value: 'all' as const, label: 'All', total: current?.rows.length ?? 0 }, ...TYPES.map((t) => ({ value: t.value, label: t.label, total: count(t.value) }))].map((c) => (
+          <button key={c.value} type="button" className="btn" aria-pressed={category === c.value} onClick={() => setCategory(c.value)}>
+            {c.label}
+            <span>{c.total}</span>
+          </button>
+        ))}
+      </div>
       {failed && (
         <p role="alert" className="field-error">
           Something went wrong. Please reload the page.
@@ -112,13 +124,13 @@ export function Attendance({ db, onBusy, canEdit }: { db: AppDb; onBusy: (busy: 
       )}
       {!current && !failed && <p className="empty">Loading…</p>}
       {current?.rows.length === 0 && <p className="empty">No one had been added yet on this day.</p>}
-      {onDuty.length > 0 && <ul className="day-list">{onDuty.map(item)}</ul>}
-      {off.length > 0 && (
-        <>
-          <h2 className="group-title">No duty</h2>
-          <ul className="day-list">{off.map(item)}</ul>
-        </>
-      )}
+      {current && current.rows.length > 0 && groups.length === 0 && <p className="empty">No one in this category on this day.</p>}
+      {groups.map((group) => (
+        <section key={group.value}>
+          <h2 className="group-title">{group.label}</h2>
+          <ul className="day-list">{group.rows.map(item)}</ul>
+        </section>
+      ))}
       {dialogProps && dialog.kind === 'duty' && <ChangeDutyDialog {...dialogProps} row={dialog.row} />}
       {dialogProps && dialog.kind === 'note' && <NoteDialog {...dialogProps} row={dialog.row} />}
       {dialogProps && dialog.kind === 'times' && <CorrectionDialog {...dialogProps} row={dialog.row} />}
@@ -134,8 +146,7 @@ function PersonDay({ row, list, canEdit, onOpen }: { row: DayRow; list: List; ca
       <div className="who">
         <h3>{person.name}</h3>
         <p>{person.position}</p>
-        {/* in the group of people who are off, the heading says it */}
-        {result.status !== 'off' && <p>{dutyText(day.duty)}</p>}
+        <p>{result.status === 'off' ? 'No duty' : dutyText(day.duty)}</p>
       </div>
       <dl className="scans">
         {entries.map((e) => (
