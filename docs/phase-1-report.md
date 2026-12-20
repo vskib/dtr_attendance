@@ -1,6 +1,6 @@
 # Phase 1 report: Local core
 
-For the owner and whoever runs the hall station. Next: the [duty schedule report](duty-schedule-report.md).
+For the owner and whoever runs the hall station. Next: the [phase 2 report](phase-2-report.md).
 
 ## Files created or changed
 
