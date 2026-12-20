@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import QRCode from 'qrcode'
 import type { Person } from '../core/db'
 import { Printer } from './icons'
@@ -33,13 +33,52 @@ export function IdCard({ person, qr }: { person: Person; qr: string }) {
         <div>
           {/* the type is spelled out, so it reads on a black-and-white print */}
           <span className="card-type" data-testid="card-band">{typeLabel(person.personType)}</span>
-          <p className="card-note">{CARD_NOTE}</p>
         </div>
       </div>
       <div className="card-scan">
         <div className="qr" role="img" aria-label={`QR code for ${person.name}`} dangerouslySetInnerHTML={{ __html: qr }} />
         <small>Hold to the camera</small>
       </div>
+    </div>
+  )
+}
+
+/** The back is the same on every card. */
+function CardBack() {
+  return (
+    <div className="id-card card-back">
+      <img src="/logo.png" alt="" />
+      <p>{CARD_NOTE}</p>
+      <div className="card-signature">Signature</div>
+      <div className="card-foot">
+        <b>Tala Banga</b>
+        {ORG_PLACE}
+      </div>
+    </div>
+  )
+}
+
+const PER_PAGE = 8 // 2 columns by 4 rows fits Short (Letter), A4 and Long paper
+
+/** Each page of fronts is followed by its page of backs, so printing on both sides puts them together. */
+export function CardSheets({ items }: { items: { person: Person; qr: string }[] }) {
+  const pages = Array.from({ length: Math.ceil(items.length / PER_PAGE) }, (_, i) => items.slice(i * PER_PAGE, (i + 1) * PER_PAGE))
+  return (
+    <div className="sheets">
+      {pages.map((page) => (
+        <Fragment key={page[0].person.id}>
+          <div className="sheet" data-testid="sheet">
+            {page.map(({ person, qr }) => (
+              <IdCard key={person.id} person={person} qr={qr} />
+            ))}
+          </div>
+          <div className="sheet backs">
+            {page.map(({ person }) => (
+              <CardBack key={person.id} />
+            ))}
+          </div>
+        </Fragment>
+      ))}
     </div>
   )
 }
@@ -79,10 +118,11 @@ export function CardPrint(props: { person: Person; token: string; tempPin?: stri
             The QR code could not be made. Press Done, then use New card.
           </p>
         ) : (
-          <IdCard person={person} qr={qr} />
+          <CardSheets items={[{ person, qr }]} />
         )}
         {tempPin && <TempPin pin={tempPin} />}
       </div>
+      {!failed && <p className="hint no-print">Print on both sides, flip on the long edge, 100% scale.</p>}
       <div className="actions no-print">
         {!failed && <PrintButton />}
         {children}

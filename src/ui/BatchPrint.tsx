@@ -1,10 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Person } from '../core/db'
-import { IdCard, makeQr, PrintButton } from './CardPrint'
+import { CardSheets, makeQr, PrintButton } from './CardPrint'
 import { Modal } from './Dialogs'
 import type { IssuedCard } from './types'
-
-const PER_PAGE = 8 // 2 columns by 4 rows fits Short (Letter), A4 and Long paper
 
 /** The reason dialog's text for a batch of n people. */
 export const batchNote = (n: number) =>
@@ -125,7 +123,6 @@ export function BatchPrint({ cards, onDone }: { cards: IssuedCard[]; onDone: () 
   }, [cards])
 
   const items = qrs ? cards.map((c, i) => ({ person: c.person, qr: qrs[i] })) : []
-  const pages = Array.from({ length: Math.ceil(items.length / PER_PAGE) }, (_, i) => items.slice(i * PER_PAGE, (i + 1) * PER_PAGE))
   return (
     <section className="panel admin">
       <div className="toolbar no-print">
@@ -147,16 +144,8 @@ export function BatchPrint({ cards, onDone }: { cards: IssuedCard[]; onDone: () 
       ) : (
         <>
           <p className="batch-warning no-print">Old cards no longer work. Check the printed cards before you press Done.</p>
-          <p className="hint no-print">Short (Letter), A4 or Long paper. Print at 100% scale. 8 cards per sheet.</p>
-          <div className="sheets">
-            {pages.map((page) => (
-              <div key={page[0].person.id} className="sheet" data-testid="sheet">
-                {page.map(({ person, qr }) => (
-                  <IdCard key={person.id} person={person} qr={qr} />
-                ))}
-              </div>
-            ))}
-          </div>
+          <p className="hint no-print">Short (Letter), A4 or Long paper. Print on both sides, flip on the long edge, at 100% scale. 8 cards per sheet.</p>
+          <CardSheets items={items} />
         </>
       )}
       {asking && <FinishDialog count={cards.length} onBack={() => setAsking(false)} onFinish={onDone} />}
