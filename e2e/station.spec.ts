@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { digitsEntered, heading, holdCamera, idbAll, message, registerWithTestCard, scanToPin, tapPin } from './helpers'
+import { digitsEntered, heading, holdCamera, idbAll, message, registerWithTestCard, scanToPin, startAt8am, tapPin } from './helpers'
 import { CARD_TOKEN } from './qr-video'
 
 /** Two 4-digit PINs that differ from the temporary one. */
@@ -35,6 +35,7 @@ async function holdPinHashing(page: Page) {
 }
 
 test('scan, temporary PIN, new PIN twice: shows name, "AM arrival" and the time; Check records says 1 record', async ({ page }) => {
+  await startAt8am(page)
   const tempPin = await registerWithTestCard(page)
   const [pin] = newPins(tempPin)
   const logs: string[] = []
@@ -60,6 +61,7 @@ test('scan, temporary PIN, new PIN twice: shows name, "AM arrival" and the time;
 })
 
 test('three wrong PINs lock; after a reload the card is still refused; after Unlock it works', async ({ page }) => {
+  await startAt8am(page)
   const tempPin = await registerWithTestCard(page)
   const wrong = newPins(tempPin)[0]
   await scanToPin(page)
@@ -119,6 +121,7 @@ test('the PIN limit does not run during a slow submission', async ({ page }) => 
 })
 
 test('two different new PINs: says so and asks for the new PIN again', async ({ page }) => {
+  await startAt8am(page)
   const tempPin = await registerWithTestCard(page)
   const [pin, other] = newPins(tempPin)
   await startFirstUse(page, tempPin)
@@ -189,6 +192,7 @@ test('number keys, Backspace and Clear edit the PIN; a held key counts once', as
 })
 
 test('a double tap on the fourth digit submits and records once', async ({ page }) => {
+  await startAt8am(page)
   const tempPin = await registerWithTestCard(page)
   const [pin] = newPins(tempPin)
   await startFirstUse(page, tempPin)
@@ -250,21 +254,20 @@ test('a failed save says "Not recorded", then returns to scanning', async ({ pag
 })
 
 test('a replaced card and a full day are refused with their own messages', async ({ page }) => {
+  await startAt8am(page)
   const tempPin = await registerWithTestCard(page)
   const [pin] = newPins(tempPin)
   await page.evaluate(
     async ({ token, tempPin, pin }) => {
       const { db, clockIn } = window.__core
-      const noon = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10) + 'T04:00:00Z' // 12:00 in the Philippines
       for (let i = 0; i < 4; i++) {
-        const at = new Date(new Date(noon).getTime() + i * 120_000)
+        const at = new Date(Date.now() - (4 - i) * 120_000) // the last one 2 minutes ago
         const r = await clockIn(db, i ? { token, pin } : { token, pin: tempPin, newPin: pin }, () => at)
         if (r.kind !== 'recorded') throw new Error(r.kind)
       }
     },
     { token: CARD_TOKEN, tempPin, pin },
   )
-  await page.clock.install({ time: await page.evaluate(() => new Date(new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10) + 'T06:00:00Z').getTime()) })
   await page.goto('/#/')
   await expect(message(page, 'All 4 times for today are already recorded.')).toBeVisible()
   await page.evaluate(async () => {

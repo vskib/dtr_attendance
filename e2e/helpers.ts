@@ -38,6 +38,11 @@ export async function idbAll(page: Page, store: string): Promise<Record<string, 
   )
 }
 
+/** Starts the page clock at 8:00 AM Philippine time on a Monday, so the first scan is AM arrival at any hour. It keeps running. */
+export async function startAt8am(page: Page): Promise<void> {
+  await page.clock.install({ time: new Date('2026-12-21T00:00:00Z') })
+}
+
 /** Registers a person in the Officer view and gives that person's card the token shown in the test video. */
 export async function registerWithTestCard(page: Page, name = 'Maria Santos'): Promise<string> {
   await page.goto('/#/officer')

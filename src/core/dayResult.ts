@@ -1,0 +1,66 @@
+import { SLOTS, type Duty, type LogEntry, type Slot } from './db'
+import type { DayDuty } from './schedule'
+import { localMinutes, toLocalDate } from './time'
+
+export const NOON = 12 * 60
+
+/** '13:05' -> 785 */
+export function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
+
+/** The times a day's scans fill, in order. */
+export function daySlots(duty: Duty | null): readonly Slot[] {
+  if (duty?.length !== 1) return SLOTS
+  const [block] = duty
+  if (toMinutes(block.end) <= NOON) return ['am_in', 'am_out']
+  if (toMinutes(block.start) >= NOON) return ['pm_in', 'pm_out']
+  return ['am_in', 'pm_out']
+}
+
+export interface DayResult {
+  /** notYet: no scans, and either the duty has not ended or the person was registered that day. */
+  status: 'off' | 'notYet' | 'absent' | 'present'
+  lateMin: number
+  earlyMin: number
+  missing: Slot[] // past dates with duty only
+  offSchedule: boolean
+}
+
+type Scan = Pick<LogEntry, 'slot' | 'atUtc'>
+
+export function dayResult(i: { day: DayDuty; entries: Scan[]; date: string; registeredOn: string; now: Date }): DayResult {
+  const { day: { duty, regular, assigned }, entries, date, registeredOn, now } = i
+  const result: DayResult = {
+    status: 'present', lateMin: 0, earlyMin: 0, missing: [],
+    offSchedule: !regular && (assigned || entries.length > 0),
+  }
+  if (!duty) return entries.length > 0 ? result : { ...result, status: 'off' }
+
+  const today = toLocalDate(now)
+  const over = date < today || (date === today && localMinutes(now) >= toMinutes(duty[duty.length - 1].end))
+  if (entries.length === 0) return { ...result, status: over && date > registeredOn ? 'absent' : 'notYet' }
+
+  const slots = daySlots(duty)
+  const filled = new Map<Slot, Scan>(entries.map((e) => [e.slot, e]))
+  if (duty.length === 1 && over && entries.length > 1) {
+    // The schedule may have been corrected after the scans, which then sit under other times.
+    // Not before the duty ends: until then the person can still scan the empty time.
+    const [arrival, departure] = slots
+    const byTime = [...entries].sort((a, b) => a.atUtc.localeCompare(b.atUtc))
+    const first = byTime[0]
+    const last = byTime[byTime.length - 1]
+    if (!filled.has(arrival) && first !== filled.get(departure)) filled.set(arrival, first)
+    if (!filled.has(departure) && last !== filled.get(arrival)) filled.set(departure, last)
+  }
+
+  duty.forEach((block, n) => {
+    const arrival = filled.get(slots[n * 2])
+    const departure = filled.get(slots[n * 2 + 1])
+    if (arrival) result.lateMin += Math.max(0, localMinutes(new Date(arrival.atUtc)) - toMinutes(block.start))
+    if (departure) result.earlyMin += Math.max(0, toMinutes(block.end) - localMinutes(new Date(departure.atUtc)))
+  })
+  if (date < today) result.missing = slots.filter((s) => !filled.has(s))
+  return result
+}

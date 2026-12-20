@@ -3,9 +3,10 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { heading, message, registerWithTestCard, scanToPin, tapPin } from './helpers'
+import { heading, message, registerWithTestCard, scanToPin, startAt8am, tapPin } from './helpers'
 
 test('after the first visit, the app reloads offline and records a clock-in by camera', async ({ page, context }) => {
+  await startAt8am(page)
   const tempPin = await registerWithTestCard(page)
   await page.goto('/#/')
   await expect(page.getByText('Ready to scan').or(heading(page, 'Enter your PIN'))).toBeVisible()
