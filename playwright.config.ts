@@ -2,6 +2,10 @@ import { resolve } from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 import { CARD_VIDEO, OTHER_QR_VIDEO } from './e2e/qr-video'
 
+// another checkout may be testing on the default port
+const PORT = process.env.E2E_PORT ?? '4173'
+const ORIGIN = `http://localhost:${PORT}`
+
 /** Chromium plays one video as its camera for the whole launch, so each video needs its own project. */
 const camera = (video: string) => ({
   ...devices['Desktop Chrome'],
@@ -21,7 +25,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL: ORIGIN,
     timezoneId: 'America/New_York',
   },
   projects: [
@@ -30,8 +34,8 @@ export default defineConfig({
   ],
   webServer: {
     // a separate folder, so the test build (with window.__core) can never be taken for the real one in dist
-    command: 'npm run build -- --mode e2e --outDir dist-e2e && npm run preview -- --outDir dist-e2e --port 4173 --strictPort',
-    url: 'http://localhost:4173',
+    command: `npm run build -- --mode e2e --outDir dist-e2e && npm run preview -- --outDir dist-e2e --port ${PORT} --strictPort`,
+    url: ORIGIN,
     reuseExistingServer: false,
     timeout: 180_000,
   },

@@ -10,8 +10,11 @@ export const TYPES: { value: PersonType; label: string; color: string }[] = [
 export const typeLabel = (t: PersonType) => TYPES.find((x) => x.value === t)?.label ?? t
 export const typeColor = (t: PersonType) => TYPES.find((x) => x.value === t)?.color ?? '#57534e'
 
+export interface IssuedCard { person: Person; token: string }
+
 export type Screen =
   | { kind: 'list' }
   | { kind: 'add' }
   | { kind: 'card'; person: Person; token: string; tempPin?: string }
+  | { kind: 'batch'; cards: IssuedCard[] }
   | { kind: 'pin'; person: Person; tempPin: string }

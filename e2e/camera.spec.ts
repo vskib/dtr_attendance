@@ -52,7 +52,7 @@ test('an unrelated QR code shows "Card not recognized", and the app keeps runnin
   await expect(refused).toBeVisible()
   await page.waitForFunction(() => document.querySelector('video')) // back to scanning; too short to see by normal polling
   await expect(refused).toBeVisible() // the code is read again
-  expect(page.url()).toBe('http://localhost:4173/#/')
+  expect(page.url()).toBe(`${test.info().project.use.baseURL}/#/`)
   expect(errors).toEqual([])
   expect(await idbAll(page, 'log')).toEqual([])
 })

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import type { AppDb, Person } from '../core/db'
-import { listPeople, reissueCard, resetPin, unlock } from '../core/people'
+import { listPeople, reissueCard, reissueCards, resetPin, unlock } from '../core/people'
 import { AddPerson } from './AddPerson'
+import { BatchPrint, batchNote, SelectionBar } from './BatchPrint'
 import { CardPrint, TempPin } from './CardPrint'
 import { CheckDialog, ReasonDialog } from './Dialogs'
 import { LockKeyhole, Plus, TriangleAlert } from './icons'
@@ -18,7 +19,7 @@ const REASON_TEXT = {
 const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', busy: 'Please wait until this is saved.' }
 
 type Row = { person: Person; locked: boolean }
-type Dialog = { kind: 'newCard' | 'resetPin' | 'unlock'; person: Person } | { kind: 'check' } | null
+type Dialog = { kind: 'newCard' | 'resetPin' | 'unlock'; person: Person } | { kind: 'batch'; people: Person[] } | { kind: 'check' } | null
 
 function Done({ onDone }: { onDone: () => void }) {
   return (
@@ -31,6 +32,7 @@ function Done({ onDone }: { onDone: () => void }) {
 export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: MutableRefObject<Block>; refusals: number }) {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [screen, setScreen] = useState<Screen>({ kind: 'list' })
   const [dialog, setDialog] = useState<Dialog>(null)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -41,7 +43,7 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
   const restoreFocus = useRef(false)
   const seenRefusals = useRef(refusals)
 
-  const block: Block = busy ? 'busy' : screen.kind === 'card' || screen.kind === 'pin' ? 'secret' : null
+  const block: Block = busy ? 'busy' : screen.kind === 'card' || screen.kind === 'batch' || screen.kind === 'pin' ? 'secret' : null
   const onBusy = useCallback(
     (b: boolean) => {
       if (b) blockRef.current = 'busy' // set at once, before the next render
@@ -114,9 +116,18 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
     void refresh()
   }
 
-  async function perform(d: NonNullable<Dialog> & { person: Person }, reason: string) {
+  const toggle = (id: string) => {
+    const next = new Set(selected)
+    if (!next.delete(id)) next.add(id)
+    setSelected(next)
+  }
+
+  async function perform(d: Exclude<Dialog, null | { kind: 'check' }>, reason: string) {
     const now = new Date()
-    if (d.kind === 'newCard') {
+    if (d.kind === 'batch') {
+      const cards = await reissueCards(db, d.people.map((p) => p.id), reason, now)
+      setScreen({ kind: 'batch', cards })
+    } else if (d.kind === 'newCard') {
       const { token } = await reissueCard(db, d.person.id, reason, now)
       setScreen({ kind: 'card', person: d.person, token })
     } else if (d.kind === 'resetPin') {
@@ -158,6 +169,17 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
           <Done onDone={finish} />
         </CardPrint>
       </section>
+    )
+  } else if (screen.kind === 'batch') {
+    content = (
+      <BatchPrint cards={screen.cards}>
+        <Done
+          onDone={() => {
+            setSelected(new Set())
+            finish()
+          }}
+        />
+      </BatchPrint>
     )
   } else if (screen.kind === 'pin') {
     content = (
@@ -203,10 +225,21 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
         )}
         {rows && rows.length === 0 && <p className="empty">No people yet. Add the first person.</p>}
         {rows && rows.length > 0 && shown.length === 0 && <p className="empty">No one matches that name.</p>}
+        {rows && (
+          <SelectionBar
+            shown={shown.map((r) => r.person)}
+            selected={selected}
+            onSelect={setSelected}
+            onPrint={() => openDialog({ kind: 'batch', people: rows.filter((r) => selected.has(r.person.id)).map((r) => r.person) })}
+          />
+        )}
         <ul>
           {shown.map(({ person, locked }) => (
             <li key={person.id}>
-              <div>
+              <label className="pick">
+                <input type="checkbox" aria-label={`Select ${person.name}`} checked={selected.has(person.id)} onChange={() => toggle(person.id)} />
+              </label>
+              <div className="who">
                 <h3>
                   {person.name}
                   {locked && (
@@ -256,7 +289,16 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
         </p>
       )}
       {content}
-      {dialog && dialog.kind !== 'check' && (
+      {dialog?.kind === 'batch' && (
+        <ReasonDialog
+          title="Print cards"
+          note={batchNote(dialog.people.length)}
+          perform={(reason) => perform(dialog, reason)}
+          onBusy={onBusy}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog && dialog.kind !== 'check' && dialog.kind !== 'batch' && (
         <ReasonDialog
           key={`${dialog.kind}-${dialog.person.id}`}
           title={REASON_TEXT[dialog.kind].title}

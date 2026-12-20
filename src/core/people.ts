@@ -39,17 +39,35 @@ export async function registerPerson(
   return { person, token, tempPin }
 }
 
-export async function reissueCard(db: AppDb, personId: string, reason: string, now: Date): Promise<{ token: string }> {
+/** Gives each person a new card and revokes the old one: all of them, or none if anything fails. */
+export async function reissueCards(db: AppDb, personIds: string[], reason: string, now: Date): Promise<{ person: Person; token: string }[]> {
   const why = requireReason(reason)
-  const token = newToken()
-  const tokenHash = await sha256Hex(token)
+  const ids = [...new Set(personIds)]
+  if (ids.length === 0) throw new Error('no people')
+  // hashed before the transaction, which would not stay open while waiting for the hash
+  const fresh = await Promise.all(
+    ids.map(async (personId) => {
+      const token = newToken()
+      return { personId, token, tokenHash: await sha256Hex(token) }
+    }),
+  )
   const atUtc = now.toISOString()
-  await db.transaction('rw', db.people, db.cards, db.audit, async () => {
-    if (!(await db.people.get(personId))) throw new Error('unknown person')
-    await db.cards.where('personId').equals(personId).filter((c) => c.revokedAtUtc === null).modify({ revokedAtUtc: atUtc })
-    await db.cards.add({ id: crypto.randomUUID(), personId, tokenHash, issuedAtUtc: atUtc, revokedAtUtc: null })
-    await db.audit.add({ atUtc, actor: UNVERIFIED_OFFICER, action: 'card_reissued', personId, reason: why })
+  return db.transaction('rw', db.people, db.cards, db.audit, async () => {
+    const issued: { person: Person; token: string }[] = []
+    for (const { personId, token, tokenHash } of fresh) {
+      const person = await db.people.get(personId)
+      if (!person) throw new Error('unknown person')
+      await db.cards.where('personId').equals(personId).filter((c) => c.revokedAtUtc === null).modify({ revokedAtUtc: atUtc })
+      await db.cards.add({ id: crypto.randomUUID(), personId, tokenHash, issuedAtUtc: atUtc, revokedAtUtc: null })
+      await db.audit.add({ atUtc, actor: UNVERIFIED_OFFICER, action: 'card_reissued', personId, reason: why })
+      issued.push({ person, token })
+    }
+    return issued
   })
+}
+
+export async function reissueCard(db: AppDb, personId: string, reason: string, now: Date): Promise<{ token: string }> {
+  const [{ token }] = await reissueCards(db, [personId], reason, now)
   return { token }
 }
 

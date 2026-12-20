@@ -4,7 +4,40 @@ import type { Person } from '../core/db'
 import { Printer } from './icons'
 import { typeColor, typeLabel } from './types'
 
-/** The ID card: name, position and a QR that holds only the token. The temporary PIN shows on screen, never in print.
+/** The QR as SVG markup. It holds only the token. */
+export async function makeQr(token: string): Promise<string> {
+  // margin 4 = the 4-module quiet zone
+  return QRCode.toString(token, { type: 'svg', margin: 4, errorCorrectionLevel: 'M' })
+}
+
+/** The card itself, the same for one card and for a batch. */
+export function IdCard({ person, qr }: { person: Person; qr: string }) {
+  return (
+    <div className="id-card" data-testid="id-card">
+      <div className="card-band" data-testid="card-band" style={{ backgroundColor: typeColor(person.personType) }}>
+        {typeLabel(person.personType)}
+      </div>
+      <div className="card-body">
+        <div className="card-text" data-testid="card-text">
+          <h3>{person.name}</h3>
+          <p>{person.position}</p>
+        </div>
+        <div className="qr" role="img" aria-label={`QR code for ${person.name}`} dangerouslySetInnerHTML={{ __html: qr }} />
+      </div>
+    </div>
+  )
+}
+
+export function PrintButton() {
+  return (
+    <button type="button" className="btn" onClick={() => window.print()}>
+      <Printer />
+      Print
+    </button>
+  )
+}
+
+/** One new card, ready to print. The temporary PIN shows on screen, never in print.
  * `children` are more buttons beside Print. Print is left out when there is no QR to print. */
 export function CardPrint(props: { person: Person; token: string; tempPin?: string; children?: ReactNode }) {
   const { person, token, tempPin, children } = props
@@ -12,9 +45,8 @@ export function CardPrint(props: { person: Person; token: string; tempPin?: stri
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let current = true
-    // margin 4 = the 4-module quiet zone
     setFailed(false)
-    QRCode.toString(token, { type: 'svg', margin: 4, errorCorrectionLevel: 'M' }).then(
+    makeQr(token).then(
       (svg) => current && setQr(svg),
       () => current && setFailed(true),
     )
@@ -31,28 +63,12 @@ export function CardPrint(props: { person: Person; token: string; tempPin?: stri
             The QR code could not be made. Press Done, then use New card.
           </p>
         ) : (
-          <div className="id-card" data-testid="id-card">
-            <div className="card-band" data-testid="card-band" style={{ backgroundColor: typeColor(person.personType) }}>
-              {typeLabel(person.personType)}
-            </div>
-            <div className="card-body">
-              <div className="card-text" data-testid="card-text">
-                <h3>{person.name}</h3>
-                <p>{person.position}</p>
-              </div>
-              <div className="qr" role="img" aria-label={`QR code for ${person.name}`} dangerouslySetInnerHTML={{ __html: qr }} />
-            </div>
-          </div>
+          <IdCard person={person} qr={qr} />
         )}
         {tempPin && <TempPin pin={tempPin} />}
       </div>
       <div className="actions no-print">
-        {!failed && (
-          <button type="button" className="btn" onClick={() => window.print()}>
-            <Printer />
-            Print
-          </button>
-        )}
+        {!failed && <PrintButton />}
         {children}
       </div>
     </>

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { expect, type Locator, type Page } from '@playwright/test'
 import type { core } from '../src/e2eCore'
 import { CARD_TOKEN } from './qr-video'
@@ -81,4 +82,41 @@ export async function holdCamera(page: Page): Promise<void> {
   await page.evaluate(() => {
     navigator.mediaDevices.getUserMedia = () => new Promise(() => {})
   })
+}
+
+export async function slowDigest(page: Page, ms = 400) {
+  await page.evaluate((delay) => {
+    const orig = SubtleCrypto.prototype.digest
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    SubtleCrypto.prototype.digest = function (this: SubtleCrypto, ...args: any[]) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return new Promise((r) => setTimeout(r, delay)).then(() => (orig as any).apply(this, args))
+    } as typeof orig
+  }, ms)
+}
+
+export async function decodeQr(page: Page, card = page.getByTestId('id-card')): Promise<string> {
+  const svg = await card.locator('svg').evaluate((el) => new XMLSerializer().serializeToString(el))
+  // the decoder runs only in tests, loaded from node_modules (the app itself does not use it yet)
+  await page.route('**/qr-scanner-worker.min.js', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: readFileSync('node_modules/qr-scanner/qr-scanner-worker.min.js', 'utf8') }),
+  )
+  if (!(await page.evaluate(() => 'QrScanner' in window))) {
+    await page.addScriptTag({ content: readFileSync('node_modules/qr-scanner/qr-scanner.umd.min.js', 'utf8') })
+  }
+  return page.evaluate(async (markup) => {
+    const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }))
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 600
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, 600, 600)
+    ctx.drawImage(img, 0, 0, 600, 600)
+    // @ts-expect-error global added by the script tag
+    const result = await window.QrScanner.scanImage(canvas, { returnDetailedScanResult: true })
+    return result.data as string
+  }, svg)
 }

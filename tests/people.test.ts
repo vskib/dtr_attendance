@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { openDb, type AppDb } from '../src/core/db'
 import { checkPin } from '../src/core/pin'
-import { UNVERIFIED_OFFICER, listPeople, registerPerson, reissueCard, resetPin, unlock } from '../src/core/people'
+import { UNVERIFIED_OFFICER, listPeople, registerPerson, reissueCard, reissueCards, resetPin, unlock } from '../src/core/people'
 import { sha256Hex } from '../src/core/chain'
 
 let db: AppDb
@@ -140,4 +140,45 @@ test('listPeople is ordered by name and shows who is locked', async () => {
 test('listPeople ignores case and accents, and sorts Ñ as its own letter after N', async () => {
   for (const name of ['zed', 'Ña', 'bea', 'Olga', 'Ana', 'Nz', 'Álvaro']) await registerPerson(db, { ...input, name }, now)
   expect((await listPeople(db)).map((x) => x.person.name)).toEqual(['Álvaro', 'Ana', 'bea', 'Nz', 'Ña', 'Olga', 'zed'])
+})
+
+test('reissueCards gives each person one active card and one audit row, in the given order', async () => {
+  const a = await registerPerson(db, { ...input, name: 'Ana' }, now)
+  const b = await registerPerson(db, { ...input, name: 'Berto' }, now)
+  const c = await registerPerson(db, { ...input, name: 'Carla' }, now)
+  const later = new Date('2026-12-22T01:00:00.000Z')
+  const issued = await reissueCards(db, [c.person.id, a.person.id], ' new design ', later)
+  expect(issued.map((x) => x.person)).toEqual([c.person, a.person])
+  expect(new Set(issued.map((x) => x.token)).size).toBe(2)
+  for (const { person, token } of issued) {
+    expect(token).toMatch(/^[A-Za-z0-9_-]{22}$/)
+    const cards = await db.cards.where('personId').equals(person.id).toArray()
+    expect(cards).toHaveLength(2)
+    expect(cards.filter((x) => x.revokedAtUtc === null).map((x) => x.tokenHash)).toEqual([await sha256Hex(token)])
+    expect(cards.filter((x) => x.revokedAtUtc !== null).map((x) => x.revokedAtUtc)).toEqual([later.toISOString()])
+    expect(await dumpTables()).not.toContain(token)
+  }
+  expect(await db.cards.where('personId').equals(b.person.id).toArray()).toMatchObject([{ revokedAtUtc: null }])
+  expect((await db.audit.toArray()).slice(3)).toMatchObject(
+    [c, a].map((x) => ({ actor: UNVERIFIED_OFFICER, action: 'card_reissued', personId: x.person.id, reason: 'new design', atUtc: later.toISOString() })),
+  )
+})
+
+test('reissueCards writes nothing for an unknown ID among valid ones, a blank reason or an empty list', async () => {
+  const a = await registerPerson(db, input, now)
+  const b = await registerPerson(db, input, now)
+  const before = await dumpTables()
+  await expect(reissueCards(db, [a.person.id, 'nobody', b.person.id], 'x', now)).rejects.toThrow('unknown person')
+  await expect(reissueCards(db, [a.person.id], '  ', now)).rejects.toThrow('a reason is required')
+  await expect(reissueCards(db, [], 'x', now)).rejects.toThrow('no people')
+  expect(await dumpTables()).toBe(before)
+})
+
+test('reissueCards issues a repeated ID once', async () => {
+  const a = await registerPerson(db, input, now)
+  const b = await registerPerson(db, input, now)
+  const issued = await reissueCards(db, [b.person.id, a.person.id, b.person.id], 'x', now)
+  expect(issued.map((x) => x.person.id)).toEqual([b.person.id, a.person.id])
+  expect(await db.cards.count()).toBe(4)
+  expect(await db.audit.count()).toBe(4)
 })

@@ -36,7 +36,7 @@ export function Modal({ titleId, busy, onClose, children }: { titleId: string; b
 
 export function ReasonDialog(props: {
   title: string
-  person: Person
+  person?: Person
   note?: string
   perform: (reason: string) => Promise<void>
   onClose: () => void
@@ -60,7 +60,7 @@ export function ReasonDialog(props: {
     <Modal titleId={titleId} busy={busy} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <h2 id={titleId}>{title}</h2>
-        <h3>{person.name}</h3>
+        {person && <h3>{person.name}</h3>}
         {note && <p>{note}</p>}
         <label htmlFor={fieldId}>Reason</label>
         <input
