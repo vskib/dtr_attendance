@@ -499,7 +499,19 @@ main:has(.officer) > header { display: none; }
 .health dt { color: var(--muted); }
 .restore-preview { flex-wrap: wrap; justify-content: space-between; margin-top: 14px; }
 
+.wide-table { overflow-x: auto; margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.reports table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.reports th, .reports td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.register-day { margin-top: 18px; }
+.register h3 { font-size: 16px; letter-spacing: 0; }
+.register .signature { min-width: 150px; }
+
 @media print {
+  .register .wide-table { overflow: visible; border: 0; margin: 2mm 0 6mm; }
+  .register table { font-size: 10px; }
+  .register th, .register td { border: 0.2mm solid #000; padding: 2mm 1.5mm; white-space: normal; }
+  .register .signature { min-width: 35mm; }
+  .register-day { break-inside: avoid; margin: 0; }
   @page { margin: 8mm; } /* the paper chosen in the print window is used */
   html, body { height: auto; overflow: visible; background: #fff; }
   .no-print, header, .subbar, .notice, dialog { display: none !important; }

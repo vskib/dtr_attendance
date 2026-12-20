@@ -7,7 +7,7 @@ export const SLOT_TEXT: Record<Slot, string> = {
   pm_out: 'PM departure',
 }
 
-export const SPECIAL_TEXT: Record<SpecialKind, string> = { holiday: 'Holiday', leave: 'Leave', field: 'Field duty' }
+export const SPECIAL_TEXT: Record<SpecialKind, string> = { holiday: 'Holiday', vacation: 'Vacation leave', sick: 'Sick leave', emergency: 'Emergency leave', leave: 'Leave', field: 'Official business' }
 
 export const TYPES: { value: PersonType; label: string; color: string }[] = [
   { value: 'official', label: 'Official', color: '#b8331a' },
@@ -25,6 +25,7 @@ export type Screen =
   | { kind: 'list' }
   | { kind: 'attendance'; date?: string }
   | { kind: 'exceptions' }
+  | { kind: 'reports' }
   | { kind: 'officers' }
   | { kind: 'approvals' }
   | { kind: 'backup' }

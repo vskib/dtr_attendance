@@ -6,7 +6,7 @@ import { addDays } from './time'
 
 export const EVERYONE = '*'
 const MAX_DAYS = 366
-const AUDIT_TEXT: Record<SpecialKind, string> = { holiday: 'Holiday', leave: 'Leave', field: 'Field duty' }
+const AUDIT_TEXT: Record<SpecialKind, string> = { holiday: 'Holiday', vacation: 'Vacation leave', sick: 'Sick leave', emergency: 'Emergency leave', leave: 'Leave', field: 'Official business' }
 
 export interface Special { kind: SpecialKind; reason: string }
 
@@ -25,7 +25,7 @@ export async function setSpecialDays(
   if (to < from) throw new Error('the last date is before the first')
   if (to > addDays(from, MAX_DAYS - 1)) throw new Error('at most 366 days at a time')
   if (kind === 'holiday' && who !== 'everyone') throw new Error('a holiday is for everyone')
-  if ((kind === 'leave' || kind === 'field') && who === 'everyone') throw new Error('choose the people')
+  if (kind && kind !== 'holiday' && who === 'everyone') throw new Error('choose the people')
   const why = requireReason(reason)
   const ids = who === 'everyone' ? [EVERYONE] : uniqueIds(who)
   const atUtc = now.toISOString()

@@ -15,7 +15,7 @@ export interface DtrRow {
 }
 export interface Dtr { person: Person; month: string; hours: string; rows: DtrRow[]; totalUndertimeMin: number }
 
-const WORDS: Record<SpecialKind, string> = { holiday: 'Holiday', leave: 'Leave', field: 'Field duty' }
+const WORDS: Record<SpecialKind, string> = { holiday: 'Holiday', vacation: 'Vacation leave', sick: 'Sick leave', emergency: 'Emergency leave', leave: 'Leave', field: 'Official business' }
 
 /** The columns already say A.M. and P.M., so the half of the day is added only where it differs. */
 function timeText(e: LogEntry): string {

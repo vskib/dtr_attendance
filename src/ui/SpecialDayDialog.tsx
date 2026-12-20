@@ -7,7 +7,7 @@ import { ReasonDialog } from './Dialogs'
 import { SPECIAL_TEXT } from './types'
 
 type Existing = Special & { personId: string }
-const KINDS: SpecialKind[] = ['holiday', 'leave', 'field']
+const KINDS: SpecialKind[] = ['holiday', 'vacation', 'sick', 'emergency', 'field', 'leave']
 const isDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)
 
 /** Marks a holiday, leave or field duty, or removes one that is on the date shown. */

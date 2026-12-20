@@ -42,7 +42,7 @@ export type Week = (Duty | null)[] // 7 items, index 0 = Sunday
 export interface ScheduleRow { seq?: number; personId: string; from: string; week: Week; atUtc: string }
 export interface DutyChangeRow { seq?: number; personId: string; date: string; duty: Duty | null; reason: string; atUtc: string }
 export interface NoteRow { seq?: number; personId: string; date: string; text: string; atUtc: string }
-export type SpecialKind = 'holiday' | 'leave' | 'field'
+export type SpecialKind = 'holiday' | 'leave' | 'field' | 'vacation' | 'sick' | 'emergency' // field = official business
 /** personId '*' = everyone; kind null clears what was set before for the same personId. */
 export interface SpecialDayRow { seq?: number; date: string; personId: string; kind: SpecialKind | null; reason: string; atUtc: string }
 export type Role = 'officer' | 'approver'
