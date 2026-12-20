@@ -355,6 +355,53 @@ dialog { border-radius: 20px; max-height: 92dvh; overflow-y: auto; }
   .notice-text h1 { font-size: 30px; }
 }
 
+/* phones: everything a size smaller, so a screen holds more */
+@media (max-width: 600px) {
+  body { font-size: 15px; }
+  main { --gutter: 8px; gap: 8px; }
+  header { padding: 8px 12px; border-radius: 14px; border-bottom-width: 4px; }
+  .brand { gap: 8px; font-size: 16px; }
+  .brand span { width: 32px; }
+  .header-tools { gap: 8px; }
+  .clock strong { font-size: 19px; }
+  .clock div { font-size: 11px; white-space: nowrap; }
+  header .btn.link { padding: 8px; }
+  .brand { line-height: 1.15; letter-spacing: -0.03em; }
+  .btn, .actions .btn { min-height: 44px; padding: 8px 12px; font-size: 14px; }
+  .btn.link, .message .btn { font-size: 14px; }
+  .panel, .side { border-radius: 14px; }
+  .admin { padding: 14px; }
+  .page-title, .officer h1, .signin h1, .officer .signin h1 { font-size: 24px; }
+  h2, dialog h2, .day-title { font-size: 21px; }
+  h3, .id-card h3 { font-size: 17px; }
+  .group-title { margin-top: 22px; font-size: 17px; }
+  label, .password-field { margin: 14px 0; }
+  input, select { min-height: 44px; padding: 9px; font-size: 16px; } /* 16px stops iPhone zooming in on focus */
+  .notice { padding: 10px 12px; font-size: 13px; }
+  .admin li:not(.batch-people li) { padding: 12px; }
+  .tabs { padding: 4px; }
+  .tabs .btn { min-height: 44px; padding: 6px 10px; font-size: 13px; }
+  .signin form { padding: 20px 18px; }
+  .signin-badge { width: 52px; height: 52px; margin-bottom: 10px; }
+  .signin .btn.primary { min-height: 48px; margin-top: 20px; font-size: 16px; }
+  .station { padding: 10px; gap: 10px; }
+  .guide { width: 76px; margin-bottom: 6px; }
+  .instructions h1, .pin-content h1 { font-size: 26px; }
+  .instructions p { margin-top: 4px; font-size: 14px; }
+  .viewer { flex: 1 0 240px; min-height: 0; }
+  .camera { font-size: 15px; }
+  .pin-content .person { margin-bottom: 4px; font-size: 20px; }
+  .dots { gap: 18px; margin: 12px 0 4px; }
+  .dots i { width: 20px; height: 20px; }
+  .pin-error { min-height: 24px; font-size: 16px; }
+  .key { min-height: clamp(52px, 8.5vh, 76px); font-size: 26px; }
+  .key.action { font-size: 14px; }
+  .notice-icon { width: 64px; height: 64px; margin-bottom: 16px; }
+  .notice-text h1 { font-size: 24px; }
+  .notice-text p { margin-top: 12px; font-size: 16px; }
+  .temp-pin-box strong { font-size: 36px; }
+}
+
 @media print {
   @page { size: 85.6mm 54mm; margin: 0; }
   html, body { height: auto; overflow: visible; background: #fff; }
