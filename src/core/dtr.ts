@@ -1,3 +1,4 @@
+import { effectiveFor } from './corrections'
 import { dayResult, dutyOver, toMinutes } from './dayResult'
 import type { AppDb, Duty, LogEntry, Person, ScheduleRow, Slot, SpecialKind } from './db'
 import { dutyFrom, sameWeek, weekFrom } from './schedule'
@@ -46,7 +47,7 @@ export async function monthDtr(db: AppDb, personId: string, month: string, now: 
   const dates = Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)
   const last = dates[count - 1]
 
-  return db.transaction('r', [db.people, db.log, db.schedules, db.dutyChanges, db.specialDays], async () => {
+  return db.transaction('r', [db.people, db.log, db.schedules, db.dutyChanges, db.specialDays, db.corrections, db.decisions], async () => {
     const person = await db.people.get(personId)
     if (!person) throw new Error('unknown person')
     const schedules = await db.schedules.where('personId').equals(personId).toArray()
@@ -55,7 +56,8 @@ export async function monthDtr(db: AppDb, personId: string, month: string, now: 
       await db.specialDays.where('date').between(dates[0], last, true, true)
         .filter((r) => r.personId === personId || r.personId === EVERYONE).toArray(),
     )
-    const log = await db.log.where('[personId+localDate]').between([personId, dates[0]], [personId, last], true, true).sortBy('seq')
+    const logged = await db.log.where('[personId+localDate]').between([personId, dates[0]], [personId, last], true, true).sortBy('seq')
+    const log = await effectiveFor(db, personId, logged)
     const registeredOn = toLocalDate(new Date(person.createdAtUtc))
     const today = toLocalDate(now)
 

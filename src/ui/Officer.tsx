@@ -3,6 +3,7 @@ import type { Actor } from '../core/actor'
 import type { AppDb } from '../core/db'
 import { listPeople, reissueCard, reissueCards, resetPin, unlock } from '../core/people'
 import { AddPerson } from './AddPerson'
+import { Approvals } from './Approvals'
 import { Attendance } from './Attendance'
 import { BatchPeople, BatchPrint, batchNote } from './BatchPrint'
 import { CardPrint, TempPin } from './CardPrint'
@@ -29,6 +30,7 @@ const TABS = [
   { kind: 'list', label: 'People', role: 'officer' },
   { kind: 'attendance', label: 'Attendance', role: null },
   { kind: 'dtr', label: 'DTR', role: null },
+  { kind: 'approvals', label: 'Approvals', role: 'approver' },
   { kind: 'officers', label: 'Officers', role: 'approver' },
 ] as const
 
@@ -204,6 +206,8 @@ export function Officer(props: {
     content = <DtrScreen db={db} onBusy={onBusy} />
   } else if (screen.kind === 'officers') {
     content = <Officers />
+  } else if (screen.kind === 'approvals') {
+    content = <Approvals db={db} onBusy={onBusy} />
   } else if (screen.kind === 'attendance') {
     content = <Attendance db={db} onBusy={onBusy} canEdit={isOfficer} />
   } else {

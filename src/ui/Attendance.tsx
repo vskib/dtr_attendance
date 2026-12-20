@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { listDay, type DayRow } from '../core/dayList'
 import type { AppDb } from '../core/db'
 import { addDays, dateWithDay, formatLocalTime, toLocalDate } from '../core/time'
+import { CorrectionDialog } from './CorrectionDialog'
 import { ChangeDutyDialog, NoteDialog } from './DayDialogs'
 import { dayLabels, dutyText } from './dayLabels'
 import { SpecialDayDialog } from './SpecialDayDialog'
@@ -9,7 +10,7 @@ import { SLOT_TEXT } from './types'
 import { useDialog } from './useDialog'
 
 type List = { date: string; now: Date; rows: DayRow[] } // now = when it was read
-type RowDialog = { kind: 'duty' | 'note'; row: DayRow; date: string }
+type RowDialog = { kind: 'duty' | 'note' | 'times'; row: DayRow; date: string }
 type DayDialog = RowDialog | { kind: 'special'; date: string }
 
 /** Everyone's attendance on one day, starting with today. */
@@ -119,6 +120,7 @@ export function Attendance({ db, onBusy, canEdit }: { db: AppDb; onBusy: (busy: 
       )}
       {dialogProps && dialog.kind === 'duty' && <ChangeDutyDialog {...dialogProps} row={dialog.row} />}
       {dialogProps && dialog.kind === 'note' && <NoteDialog {...dialogProps} row={dialog.row} />}
+      {dialogProps && dialog.kind === 'times' && <CorrectionDialog {...dialogProps} row={dialog.row} />}
       {dialogProps && dialog.kind === 'special' && <SpecialDayDialog {...dialogProps} />}
     </section>
   )
@@ -138,7 +140,10 @@ function PersonDay({ row, list, canEdit, onOpen }: { row: DayRow; list: List; ca
         {entries.map((e) => (
           <div key={e.id}>
             <dt>{SLOT_TEXT[e.slot]}</dt>
-            <dd>{formatLocalTime(new Date(e.atUtc))}</dd>
+            <dd>
+              {formatLocalTime(new Date(e.atUtc))}
+              {e.type === 'manual' && (e.correction === 'waiting' ? ' (by hand, waiting)' : ' (by hand)')}
+            </dd>
           </div>
         ))}
       </dl>
@@ -158,6 +163,9 @@ function PersonDay({ row, list, canEdit, onOpen }: { row: DayRow; list: List; ca
         </button>
         <button type="button" className="btn" aria-label={`Note for ${person.name}`} onClick={() => onOpen('note')}>
           Note
+        </button>
+        <button type="button" className="btn" aria-label={`Correct times for ${person.name}`} onClick={() => onOpen('times')}>
+          Correct times
         </button>
       </div>
     </li>

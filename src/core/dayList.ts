@@ -1,15 +1,16 @@
+import { effectiveFor, type EffectiveEntry } from './corrections'
 import { dayResult, type DayResult } from './dayResult'
-import type { AppDb, LogEntry, NoteRow, Person } from './db'
+import type { AppDb, NoteRow, Person } from './db'
 import { byName } from './people'
 import { dutyOn, type DayDuty } from './schedule'
 import { newestSpecials, specialFor, type Special } from './specialDays'
 import { toLocalDate } from './time'
 
-export interface DayRow { person: Person; day: DayDuty; entries: LogEntry[]; result: DayResult; note: string; special: Special | null }
+export interface DayRow { person: Person; day: DayDuty; entries: EffectiveEntry[]; waiting: number; result: DayResult; note: string; special: Special | null }
 
 /** Everyone's attendance on one date, sorted like listPeople. People registered after that date are left out. */
 export async function listDay(db: AppDb, date: string, now: Date): Promise<DayRow[]> {
-  return db.transaction('r', [db.people, db.log, db.schedules, db.dutyChanges, db.notes, db.specialDays], async () => {
+  return db.transaction('r', [db.people, db.log, db.schedules, db.dutyChanges, db.notes, db.specialDays, db.corrections, db.decisions], async () => {
     const registeredOn = (p: Person) => toLocalDate(new Date(p.createdAtUtc))
     const people = (await db.people.toArray()).filter((p) => registeredOn(p) <= date).sort(byName)
     const newest = new Map<string, NoteRow>()
@@ -20,10 +21,13 @@ export async function listDay(db: AppDb, date: string, now: Date): Promise<DayRo
     return Promise.all(
       people.map(async (person): Promise<DayRow> => {
         const day = await dutyOn(db, person.id, date)
-        const entries = await db.log.where('[personId+localDate]').equals([person.id, date]).sortBy('seq')
+        const logged = await db.log.where('[personId+localDate]').equals([person.id, date]).sortBy('seq')
+        const entries = await effectiveFor(db, person.id, logged)
+        const corrections = await db.corrections.where('personId').equals(person.id).filter((c) => c.date === date).toArray()
+        const decided = corrections.length ? await db.decisions.where('correctionId').anyOf(corrections.map((c) => c.id)).count() : 0
         const special = specialFor(specials, person.id, date)
         const result = dayResult({ day, special: special?.kind ?? null, entries, date, registeredOn: registeredOn(person), now })
-        return { person, day, entries, result, note: newest.get(person.id)?.text ?? '', special }
+        return { person, day, entries, waiting: corrections.length - decided, result, note: newest.get(person.id)?.text ?? '', special }
       }),
     )
   })

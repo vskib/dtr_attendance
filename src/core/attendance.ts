@@ -1,4 +1,5 @@
 import { appendEntry, sha256Hex } from './chain'
+import { effectiveFor } from './corrections'
 import { NOON, daySlots, toMinutes } from './dayResult'
 import { SLOTS, type AppDb, type Duty, type Person, type Slot } from './db'
 import { changePin, checkPin, isValidPin } from './pin'
@@ -45,13 +46,13 @@ export function chooseSlot(duty: Duty | null, used: ReadonlySet<Slot>, minutes: 
 
 /** Checks the person's log and duty at `at`. A negative gap (clock set back) is not "too soon". */
 async function nextSlot(db: AppDb, person: Person, at: Date): Promise<Refusal | { kind: 'free'; slot: Slot; onSchedule: boolean }> {
-  const last = await db.log.where('personId').equals(person.id).last() // highest seq
+  const last = await db.log.where('personId').equals(person.id).filter((e) => e.type === 'scan').last() // newest scan
   if (last) {
     const gap = at.getTime() - new Date(last.atUtc).getTime()
     if (gap >= 0 && gap < TOO_SOON_MS) return { kind: 'tooSoon', person }
   }
   const date = toLocalDate(at)
-  const today = await db.log.where('[personId+localDate]').equals([person.id, date]).toArray()
+  const today = await effectiveFor(db, person.id, await db.log.where('[personId+localDate]').equals([person.id, date]).toArray())
   const { duty } = await dutyOn(db, person.id, date)
   const slot = chooseSlot(duty, new Set(today.map((e) => e.slot)), localMinutes(at))
   return slot ? { kind: 'free', slot, onSchedule: duty !== null } : { kind: 'dayFull', person }
@@ -61,7 +62,7 @@ type Identified = Refusal | { kind: 'askPin'; person: Person; cardId: string }
 
 async function identify(db: AppDb, token: string, now: Date): Promise<Identified> {
   const tokenHash = await sha256Hex(token)
-  return db.transaction('r', [db.cards, db.people, db.credentials, db.log, db.schedules, db.dutyChanges], async (): Promise<Identified> => {
+  return db.transaction('r', [db.cards, db.people, db.credentials, db.log, db.schedules, db.dutyChanges, db.corrections, db.decisions], async (): Promise<Identified> => {
     const card = await db.cards.where('tokenHash').equals(tokenHash).first()
     if (!card) return { kind: 'unknownCard' }
     if (card.revokedAtUtc !== null) return { kind: 'revokedCard' }

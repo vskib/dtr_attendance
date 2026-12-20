@@ -1,3 +1,4 @@
+import type { Table } from 'dexie'
 import { getDeviceId, type AppDb, type LogEntry, type LogHead, type Slot } from './db'
 import { toLocalDate } from './time'
 
@@ -23,6 +24,7 @@ const HEAD_KEY = 'logHead'
 export async function appendEntry(
   db: AppDb,
   decide: () => Promise<EntryDraft | null>,
+  also?: { tables: Table[]; write: (entry: LogEntry) => Promise<unknown> }, // saved together with the entry, or not at all
 ): Promise<LogEntry | null> {
   const deviceId = await getDeviceId(db)
   for (;;) {
@@ -45,11 +47,12 @@ export async function appendEntry(
     }
     const entry: LogEntry = { ...body, hash: await sha256Hex(canonicalEntry(body)) }
 
-    const saved = await db.transaction('rw', db.log, db.meta, async () => {
+    const saved = await db.transaction('rw', [db.log, db.meta, ...(also?.tables ?? [])], async () => {
       const current = (await db.meta.get(HEAD_KEY))?.value as LogHead | undefined
       if (current?.seq !== head?.seq || current?.hash !== head?.hash) return false
       await db.log.add(entry)
       await db.meta.put({ key: HEAD_KEY, value: { seq: entry.seq, hash: entry.hash } satisfies LogHead })
+      await also?.write(entry)
       return true
     })
     if (saved) return entry

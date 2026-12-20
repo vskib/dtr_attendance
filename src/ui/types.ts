@@ -25,6 +25,7 @@ export type Screen =
   | { kind: 'list' }
   | { kind: 'attendance' }
   | { kind: 'officers' }
+  | { kind: 'approvals' }
   | { kind: 'dtr' }
   | { kind: 'add' }
   | { kind: 'card'; person: Person; token: string; tempPin?: string }
