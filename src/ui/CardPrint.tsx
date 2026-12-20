@@ -10,15 +10,19 @@ export async function makeQr(token: string): Promise<string> {
   return QRCode.toString(token, { type: 'svg', margin: 4, errorCorrectionLevel: 'M' })
 }
 
+const ORG_NAME = 'Barangay Banga'
+
 /** The card itself, the same for one card and for a batch. */
 export function IdCard({ person, qr }: { person: Person; qr: string }) {
   return (
     <div className="id-card" data-testid="id-card">
+      {/* the type name is printed in the stripe too, so it reads on a black-and-white print */}
       <div className="card-band" data-testid="card-band" style={{ backgroundColor: typeColor(person.personType) }}>
-        {typeLabel(person.personType)}
+        <span>{typeLabel(person.personType)}</span>
       </div>
       <div className="card-body">
         <div className="card-text" data-testid="card-text">
+          <p className="card-org">{ORG_NAME}</p>
           <h3>{person.name}</h3>
           <p>{person.position}</p>
         </div>

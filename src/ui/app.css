@@ -202,7 +202,7 @@ dialog:not(.schedule) .times { grid-template-columns: repeat(2, minmax(0, 1fr));
 .hint { color: var(--muted); }
 .id-card {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   width: 85.6mm;
   height: 54mm;
   border-radius: 3mm;
@@ -211,24 +211,14 @@ dialog:not(.schedule) .times { grid-template-columns: repeat(2, minmax(0, 1fr));
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-/* 7 mm band; the type name is printed too, so it reads on a black-and-white print */
-.card-band {
-  flex: 0 0 7mm;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  print-color-adjust: exact;
-  -webkit-print-color-adjust: exact;
-}
-.card-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 3mm; padding: 0 3mm; }
+/* 9 mm stripe down the left edge, in the color of the person type */
+.card-band { flex: 0 0 9mm; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 15px; font-weight: 700; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.card-band span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+.card-body { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 2mm; padding: 0 1mm 0 3mm; }
 .id-card h3 { font-size: 17px; letter-spacing: -0.02em; }
 .id-card p { margin-top: 6px; font-size: 14px; }
 .card-text { flex: 1; min-width: 0; }
+.id-card .card-org { margin: 0 0 4mm; color: #1f5c45; font-size: 11px; font-weight: 700; }
 /* 40 mm box = 33 modules (25 + 4-module quiet zone each side), so the symbol itself is about 30.3 mm */
 .qr, .qr svg { flex-shrink: 0; width: 40mm; height: 40mm; }
 .qr-failed { margin: 0; }
