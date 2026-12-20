@@ -88,6 +88,7 @@ test('the saved time is the one reading taken inside decide', async () => {
   const r = await clockIn(db, { token, pin: PIN }, clock)
   expect(r).toMatchObject({ kind: 'recorded', atUtc: last.toISOString() })
   expect((await db.log.toArray())[0].atUtc).toBe(last.toISOString())
+  expect(calls).toBe(3)
 })
 
 test('same clock-in submitted twice at once saves one entry and the chain verifies', async () => {
@@ -134,7 +135,7 @@ test('wrong PIN saves no entry', async () => {
 })
 
 test('temporary PIN: gives mustChangePin with no entry; with a valid newPin it records and the new PIN works next time', async () => {
-  const { token, person } = await firstUse()
+  const { token } = await firstUse()
   const tempPin = TEMP
   expect(await clockIn(db, { token, pin: tempPin }, at(0))).toEqual({ kind: 'mustChangePin' })
   expect(await db.log.count()).toBe(0)
