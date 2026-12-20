@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import QRCode from 'qrcode'
 import type { Person } from '../core/db'
 import { Printer } from './icons'
@@ -17,27 +17,28 @@ const CARD_NOTE = 'Official attendance ID. If found, please return to the Barang
 /** The card itself, the same for one card and for a batch. */
 export function IdCard({ person, qr }: { person: Person; qr: string }) {
   return (
-    <div className="id-card" data-testid="id-card">
-      {/* the type name is printed in the stripe too, so it reads on a black-and-white print */}
-      <div className="card-band" data-testid="card-band" style={{ backgroundColor: typeColor(person.personType) }}>
-        <span>{typeLabel(person.personType)}</span>
-      </div>
-      <div className="card-body">
-        <div className="card-text" data-testid="card-text">
-          <div className="card-org">
-            <img src="/logo.png" alt="" />
-            <span>
-              <b>{ORG_NAME}</b>
-              {ORG_PLACE}
-            </span>
-          </div>
-          <div>
-            <h3>{person.name}</h3>
-            <p>{person.position}</p>
-          </div>
+    <div className="id-card" data-testid="id-card" style={{ '--type': typeColor(person.personType) } as CSSProperties}>
+      <div className="card-info" data-testid="card-text">
+        <div className="card-org">
+          <img src="/logo.png" alt="" />
+          <span>
+            <b>{ORG_NAME}</b>
+            {ORG_PLACE}
+          </span>
+        </div>
+        <div>
+          <h3>{person.name}</h3>
+          <p>{person.position}</p>
+        </div>
+        <div>
+          {/* the type is spelled out, so it reads on a black-and-white print */}
+          <span className="card-type" data-testid="card-band">{typeLabel(person.personType)}</span>
           <p className="card-note">{CARD_NOTE}</p>
         </div>
+      </div>
+      <div className="card-scan">
         <div className="qr" role="img" aria-label={`QR code for ${person.name}`} dangerouslySetInnerHTML={{ __html: qr }} />
+        <small>Hold to the camera</small>
       </div>
     </div>
   )

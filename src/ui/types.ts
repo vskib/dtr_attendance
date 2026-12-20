@@ -10,10 +10,10 @@ export const SLOT_TEXT: Record<Slot, string> = {
 export const SPECIAL_TEXT: Record<SpecialKind, string> = { holiday: 'Holiday', vacation: 'Vacation leave', sick: 'Sick leave', emergency: 'Emergency leave', leave: 'Leave', field: 'Official business' }
 
 export const TYPES: { value: PersonType; label: string; color: string }[] = [
-  { value: 'official', label: 'Official', color: '#b8331a' },
-  { value: 'staff', label: 'Staff', color: '#1f4e8c' },
-  { value: 'tanod', label: 'Tanod', color: '#2f6b3a' },
-  { value: 'bhw', label: 'BHW', color: '#6b3fa0' },
+  { value: 'official', label: 'Official', color: '#9a2f6b' },
+  { value: 'staff', label: 'Staff', color: '#8a5300' },
+  { value: 'tanod', label: 'Tanod', color: '#2456c4' },
+  { value: 'bhw', label: 'BHW', color: '#0a7a5a' },
   { value: 'other', label: 'Other', color: '#57534e' },
 ]
 export const typeLabel = (t: PersonType) => TYPES.find((x) => x.value === t)?.label ?? t
