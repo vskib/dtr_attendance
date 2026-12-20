@@ -517,7 +517,7 @@ main > .panel.signin { margin: auto; }
   /* officer pages: name, then the menu across the top, then a white card */
   .officer { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'brand user' 'tabs tabs' 'content content'; gap: 0; }
   .side { display: contents; }
-  .side-brand { grid-area: brand; margin: 0; padding: 14px 24px 0; background: none; color: var(--ink); font-weight: 900; font-size: 19px; }
+  .side-brand { grid-area: brand; display: flex; align-items: center; gap: 10px; white-space: nowrap; margin: 0; padding: 14px 24px 0; background: none; color: var(--ink); font-weight: 900; font-size: 19px; }
   .officer .subbar { grid-area: user; order: 0; flex-direction: row; align-items: center; justify-content: flex-end; margin: 0; padding: 14px 24px 0; border: 0; }
   .officer .subbar .actions { flex-direction: row; }
   .officer .subbar .btn { border: 0; background: none; }
