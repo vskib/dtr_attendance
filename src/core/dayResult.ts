@@ -32,6 +32,8 @@ export interface DayResult {
   earlyMin: number
   missing: Slot[] // once the day's duty is over
   offSchedule: boolean
+  /** Two blocks, only the morning scans, and the departure came at or after the second block began: it ends the day. */
+  dayEnded?: boolean
 }
 
 type Scan = Pick<LogEntry, 'slot' | 'atUtc'>
@@ -70,6 +72,14 @@ export function dayResult(i: { day: DayDuty; entries: Scan[]; date: string; regi
     if (arrival) result.lateMin += Math.max(0, localMinutes(new Date(arrival.atUtc)) - toMinutes(block.start))
     if (departure) result.earlyMin += Math.max(0, toMinutes(block.end) - localMinutes(new Date(departure.atUtc)))
   })
+  const out = filled.get('am_out')
+  if (duty.length === 2 && filled.has('am_in') && out && !filled.has('pm_in') && !filled.has('pm_out')) {
+    const left = localMinutes(new Date(out.atUtc))
+    if (left >= toMinutes(duty[1].start)) {
+      result.dayEnded = true
+      result.earlyMin = Math.max(0, toMinutes(duty[1].end) - left)
+    }
+  }
   if (over) result.missing = slots.filter((s) => !filled.has(s))
   return result
 }

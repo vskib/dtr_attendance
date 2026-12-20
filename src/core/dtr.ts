@@ -19,7 +19,8 @@ const WORDS: Record<SpecialKind, string> = { holiday: 'Holiday', leave: 'Leave',
 /** The columns already say A.M. and P.M., so the half of the day is added only where it differs. */
 function timeText(e: LogEntry): string {
   const [clock, half] = formatLocalTime(new Date(e.atUtc)).split(' ')
-  const text = half === (e.slot.startsWith('am') ? 'AM' : 'PM') ? clock : `${clock} ${half}`
+  const noonOut = e.slot === 'am_out' && clock.startsWith('12:') // noon to 12:59 PM
+  const text = noonOut || half === (e.slot.startsWith('am') ? 'AM' : 'PM') ? clock : `${clock} ${half}`
   return e.type === 'manual' ? `${text} M` : text
 }
 
@@ -85,6 +86,7 @@ export async function monthDtr(db: AppDb, personId: string, month: string, now: 
         const blocks: Slot[][] = [['am_in', 'am_out'], ['pm_in', 'pm_out']]
         blocks.forEach((slots, n) => {
           const missing = slots.filter((s) => result.missing.includes(s)).length
+          if (result.dayEnded && n === 1) { row.missingScan = true; return } // the departure ended the day
           if (missing === 1) row.missingScan = true
           // a half-day absence; like a whole one, never on the day the person was registered
           if (missing === 2 && date > registeredOn) undertime += length(duty, n)
