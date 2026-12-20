@@ -233,7 +233,7 @@ export function Backup({ db, onBusy, onSecret }: { db: AppDb; onBusy: (busy: boo
                 {found.summary.from && ` from ${found.summary.from} to ${found.summary.to}`}.
               </p>
               <button type="button" className="btn primary" disabled={busy || found.summary.people === 0} onClick={() => void restore(found.text)}>
-                Restore
+                {busy ? 'Restoring…' : 'Restore'}
               </button>
             </div>
           )}

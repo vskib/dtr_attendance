@@ -497,7 +497,7 @@ main:has(.officer) > header { display: none; }
 
 .health div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .health dt { color: var(--muted); }
-.restore-preview { flex-wrap: wrap; justify-content: space-between; margin-top: 14px; }
+.restore-preview { flex-wrap: wrap; justify-content: space-between; margin-top: 14px; background: #fff; border: 1px solid var(--line); color: var(--ink); }
 
 .wide-table { overflow-x: auto; margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .reports table { width: 100%; border-collapse: collapse; font-size: 14px; }
