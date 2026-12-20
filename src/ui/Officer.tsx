@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
-import type { AppDb, Person } from '../core/db'
+import type { AppDb } from '../core/db'
 import { listPeople, reissueCard, reissueCards, resetPin, unlock } from '../core/people'
 import { AddPerson } from './AddPerson'
-import { BatchPeople, BatchPrint, batchNote, SelectionBar, type BatchPerson } from './BatchPrint'
+import { BatchPeople, BatchPrint, batchNote } from './BatchPrint'
 import { CardPrint, TempPin } from './CardPrint'
 import { CheckDialog, ReasonDialog } from './Dialogs'
-import { LockKeyhole, Plus, TriangleAlert } from './icons'
-import { typeLabel, type Screen } from './types'
+import { TriangleAlert } from './icons'
+import { PeopleList, type Dialog, type Row } from './PeopleList'
+import type { Screen } from './types'
 
 /** Why leaving the officer page is refused: a one-time card or PIN is on screen, or a save is running. */
 export type Block = 'secret' | 'busy' | null
@@ -17,9 +18,6 @@ const REASON_TEXT = {
   unlock: { title: 'Unlock', note: undefined },
 }
 const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', busy: 'Please wait until this is saved.' }
-
-type Row = { person: Person; locked: boolean }
-type Dialog = { kind: 'newCard' | 'resetPin' | 'unlock'; person: Person } | { kind: 'batch'; people: BatchPerson[] } | { kind: 'check' } | null
 
 function Done({ onDone }: { onDone: () => void }) {
   return (
@@ -34,7 +32,7 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [screen, setScreen] = useState<Screen>({ kind: 'list' })
-  const [dialog, setDialog] = useState<Dialog>(null)
+  const [dialog, setDialog] = useState<Dialog | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [refused, setRefused] = useState(false)
@@ -90,7 +88,7 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
     ;(o?.isConnected ? o : heading())?.focus()
   }, [dialog])
 
-  const openDialog = (d: NonNullable<Dialog>) => {
+  const openDialog = (d: Dialog) => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setDialog(d)
   }
@@ -122,7 +120,7 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
     setSelected(next)
   }
 
-  async function perform(d: Exclude<Dialog, null | { kind: 'check' }>, reason: string) {
+  async function perform(d: Exclude<Dialog, { kind: 'check' }>, reason: string) {
     const now = new Date()
     if (d.kind === 'batch') {
       const cards = await reissueCards(db, d.people.map((p) => p.person.id), reason, now)
@@ -198,81 +196,18 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
       </section>
     )
   } else {
-    const q = query.trim().toLowerCase()
-    const shown = rows?.filter((r) => r.person.name.toLowerCase().includes(q)) ?? []
     content = (
-      <section className="panel admin">
-        <div className="toolbar">
-          <h1 tabIndex={-1} className="page-title">People</h1>
-          <div className="actions">
-            <button type="button" className="btn" onClick={() => openDialog({ kind: 'check' })}>
-              Check records
-            </button>
-            <button type="button" className="btn primary" onClick={() => setScreen({ kind: 'add' })}>
-              <Plus />
-              Add person
-            </button>
-          </div>
-        </div>
-        <label>
-          Search by name
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-        {loadFailed && (
-          <p role="alert" className="field-error">
-            Something went wrong. Please reload the page.
-          </p>
-        )}
-        {rows && rows.length === 0 && <p className="empty">No people yet. Add the first person.</p>}
-        {rows && rows.length > 0 && shown.length === 0 && <p className="empty">No one matches that name.</p>}
-        {rows && (
-          <SelectionBar
-            shown={shown.map((r) => r.person)}
-            selected={selected}
-            onSelect={setSelected}
-            onPrint={() => {
-              const people = rows.filter((r) => selected.has(r.person.id)).map((r) => ({ person: r.person, hidden: !shown.includes(r) }))
-              openDialog({ kind: 'batch', people })
-            }}
-          />
-        )}
-        <ul>
-          {shown.map(({ person, locked }) => (
-            <li key={person.id}>
-              <label className="pick">
-                <input type="checkbox" aria-label={`Select ${person.name}`} checked={selected.has(person.id)} onChange={() => toggle(person.id)} />
-              </label>
-              <div className="who">
-                <h3>
-                  {person.name}
-                  {locked && (
-                    <span className="locked">
-                      <LockKeyhole />
-                      Locked
-                    </span>
-                  )}
-                </h3>
-                <p>
-                  {person.position} · {typeLabel(person.personType)}
-                </p>
-              </div>
-              <div className="actions">
-                <button type="button" className="btn" onClick={() => openDialog({ kind: 'newCard', person })}>
-                  New card
-                </button>
-                <button type="button" className="btn" onClick={() => openDialog({ kind: 'resetPin', person })}>
-                  Reset PIN
-                </button>
-                {locked && (
-                  <button type="button" className="btn" onClick={() => openDialog({ kind: 'unlock', person })}>
-                    Unlock
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <PeopleList
+        rows={rows}
+        loadFailed={loadFailed}
+        query={query}
+        onQuery={setQuery}
+        selected={selected}
+        onSelect={setSelected}
+        onToggle={toggle}
+        onAdd={() => setScreen({ kind: 'add' })}
+        onDialog={openDialog}
+      />
     )
   }
 
