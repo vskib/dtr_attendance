@@ -1,19 +1,58 @@
-# Privacy notice: attendance system
+# Privacy notice: Tala Banga attendance system
 
-**Draft. The barangay must complete the blanks and have it checked before posting. It is not legal advice.**
+Barangay Banga, Tinambac, Camarines Sur records the attendance of its officials, staff and volunteers with this system. This notice explains what is recorded about you and what your rights are, as required by the Data Privacy Act of 2012 (Republic Act No. 10173).
 
-Barangay ____________ records staff attendance with this system, under the Data Privacy Act of 2012 (Republic Act No. 10173).
+## What is recorded
 
-**What is recorded:** your name, position, duty schedule, the dates and times you clock in and out, notes and corrections about them, and monthly DTR approvals. Your PIN is kept only in scrambled form. The camera reads the code on your card; no photo or video is saved.
+- Your name, position, category and duty schedule.
+- The date and time of each clock-in and clock-out.
+- Corrections, notes, leave, official business and holiday entries about you, and DTR approvals.
+- A record of changes made to your entry, such as a new card or PIN, and who made them.
+- Your PIN, in scrambled form. A **temporary** PIN is also kept readable on the hall device until you change it.
 
-**Why:** to prepare Daily Time Records and check attendance. Legal basis: ______________________.
+The camera only reads the code on your card. No photo, video, fingerprint or face is saved.
 
-**Where it is kept:** on the station device at the hall, in a copy on an online database (Supabase, hosted in ______________), and in backup files kept at ______________________.
+A leave entry such as **sick leave** says something about your health. The law treats this as sensitive personal information. Only the type of leave is needed: do not give a diagnosis.
 
-**Who can see it:** the appointed officer(s), the Punong Barangay, the person who manages the system, and others only where the law requires.
+## Why it is recorded
 
-**How long:** ______________________, then deleted.
+To prepare Daily Time Records, check attendance and leave, and keep an accurate public record.
 
-**Your rights:** to be informed, to see your records, to have errors corrected, to object, and to complain to the National Privacy Commission.
+## Legal basis
 
-**Contact:** Data Protection Officer: ______________________, ______________________.
+- A legal obligation of the barangay, and the performance of its functions as a public authority (RA 10173, Section 12(c) and (e)).
+- For health information in leave entries: processing provided for by existing laws and regulations on government leave and attendance (RA 10173, Section 13(b)).
+- The Local Government Code of 1991 (RA 7160) and the civil service rules on attendance and leave.
+
+## Where it is kept and who sees it
+
+- On the attendance device at the barangay hall.
+- In an online copy with Supabase, a service provider, on servers in ______________.
+- In backup files kept at ______________.
+
+It is seen by the appointed officers, the Punong Barangay and the person who manages the system. It is given to others, such as auditors, the Civil Service Commission or a court, only where the law requires or allows it. It is not sold or used for advertising.
+
+## How long it is kept
+
+______________ years, then disposed of as allowed under the National Archives of the Philippines Act of 2007 (RA 9470).
+
+## Your rights (RA 10173, Sections 16 to 18)
+
+You may:
+
+- be informed about how your data is used;
+- see your records and get a copy of them;
+- have wrong information corrected;
+- object, or ask for data to be blocked or removed, where the law allows;
+- be compensated for damage caused by wrong or unauthorized use;
+- complain to the National Privacy Commission (privacy.gov.ph).
+
+Your heirs may use these rights if you die or become unable to. Some records must be kept by law even if you ask for their removal.
+
+## Contact
+
+Data Protection Officer: ______________
+
+Office, phone or email: ______________
+
+Date posted: ______________

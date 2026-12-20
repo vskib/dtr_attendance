@@ -5,7 +5,7 @@
 - [Installation guide](docs/installation-guide.md)
 - [Staff guide](docs/staff-guide.md) (one page)
 - [Trial checklist](docs/trial-checklist.md)
-- [Privacy notice](docs/privacy-notice.md) (to be completed by the barangay)
+- [Privacy notice](docs/privacy-notice.md) and [data privacy policy](docs/data-privacy-policy.md) (to be completed and approved by the barangay)
 - [Supabase setup](supabase/SETUP.md)
 
 A build with `.env.production` asks the officer to sign in. A build without a Supabase address is test mode: no login, so anyone at the device can change anything.
