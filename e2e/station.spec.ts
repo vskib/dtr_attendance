@@ -83,6 +83,9 @@ test('three wrong PINs lock; after a reload the card is still refused; after Unl
   await page.getByRole('dialog').getByRole('button', { name: 'Unlock' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await startFirstUse(page, tempPin)
+  await chooseNewPin(page, wrong, wrong)
+  await expect(message(page, 'Maria Santos: AM arrival')).toBeVisible()
+  expect(await idbAll(page, 'log')).toHaveLength(1)
 })
 
 test('30 seconds without input returns to scanning and saves nothing', async ({ page }) => {
