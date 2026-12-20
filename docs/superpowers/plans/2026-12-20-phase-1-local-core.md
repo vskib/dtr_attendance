@@ -76,12 +76,14 @@ export function formatLocalTime(d: Date): string // '8:03 AM'
 
 Dexie version 1 stores: `people: 'id, name'`, `cards: 'id, &tokenHash, personId'`, `credentials: 'personId'`, `log: 'seq, &id, personId, [personId+localDate]'`, `audit: '++seq, personId'`, `meta: 'key'` (rows `{ key, value }`; keys `deviceId` and `logHead`).
 
-- [ ] **Step 1: Set up the project.** Install the versions above. Scripts: `dev`, `build` (`tsc --noEmit && vite build`), `preview`, `test` (`vitest run`), `e2e` (`playwright test`). `.gitignore`: `node_modules`, `dist`, `test-results`, `playwright-report`, `e2e/*.y4m`. Vitest uses the node environment, includes `tests/**/*.test.ts`, loads `fake-indexeddb/auto` as a setup file, and sets `TZ` to `America/New_York`, so any use of the device time zone fails the tests.
+- [ ] **Step 1: Set up the project.** Install the versions above. Scripts: `dev`, `build` (`tsc --noEmit && vite build`), `preview`, `test` (`vitest run`), `e2e` (`playwright test`). `.gitignore`: `node_modules`, `dist`, `test-results`, `playwright-report`, `e2e/*.y4m`. Vitest uses the node environment, includes `tests/**/*.test.ts`, loads `fake-indexeddb/auto` as a setup file, and sets `TZ` to `America/New_York`, so any use of the device time zone fails the tests. Set `testTimeout` to 30,000 ms, because real PIN hashing is slow on purpose.
 - [ ] **Step 2: Write the failing tests.**
 
 ```ts
 // time.test.ts
 test('uses Philippine time whatever the device zone is', () => {
+  // Guard: on a PC in the Philippines this test proves nothing unless the override took effect.
+  expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe('America/New_York')
   expect(toLocalDate(new Date('2026-12-20T15:59:59.999Z'))).toBe('2026-12-20')
   expect(toLocalDate(new Date('2026-12-20T16:00:00.000Z'))).toBe('2026-12-21')
   expect(toLocalDate(new Date('2026-12-31T16:00:00.000Z'))).toBe('2027-01-01')
@@ -270,7 +272,7 @@ Screen rules:
 - After registering or issuing a card, show the QR card with Print and Done. The printed card has the name, position and QR. The temporary PIN is shown on screen with "Shown once. Tell it to the employee privately." and is hidden in print.
 - "Check records" button: "All N records are intact" or "Problem found at record N".
 
-- [ ] **Step 1: Write the failing browser tests.** Playwright runs Chromium against `npm run build && npm run preview` on port 4173. Install the browser with `npx playwright install chromium`.
+- [ ] **Step 1: Write the failing browser tests.** Playwright runs Chromium against `npm run build && npm run preview` on port 4173, with `use.timezoneId` set to `America/New_York`. Install the browser with `npx playwright install chromium`.
 
 ```ts
 test('registering shows a QR card and a 4-digit temporary PIN, and the person is listed')
@@ -310,13 +312,13 @@ Screen rules:
   - no camera: "Camera not available. Allow camera access, then try again." with a Try again button
   - save failed (any thrown error): "Not recorded. Please try again."
 
-- [ ] **Step 1: Write the failing browser tests.** Launch Chromium with `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream --use-file-for-fake-video-capture=<file>`. The video shows one fixed token. Register the person through the Officer view, then set that card's `tokenHash` to the fixed token's hash through raw IndexedDB.
+- [ ] **Step 1: Write the failing browser tests.** Launch Chromium with `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream --use-file-for-fake-video-capture=<file>`. The video is fixed per browser launch, so use two Playwright projects, each with its own `launchOptions.args`: `card` (a fixed token) and `other-qr` (`https://example.com`, running only the unrelated-QR test). Playwright's `globalSetup` writes both files with `writeQrVideo`. The video loops, so the card is read again as soon as scanning resumes: after a recorded entry, expect "Already recorded" next, not an idle scanner. Camera-denied makes `getUserMedia` reject through `page.addInitScript`. Register the person through the Officer view, then set that card's `tokenHash` to the fixed token's hash through raw IndexedDB.
 
 ```ts
 test('scan, temporary PIN, new PIN twice: shows name, "AM arrival" and the time; Check records says 1 record')
 test('three wrong PINs lock; after a reload the card is still refused; after Unlock it works')
 test('30 seconds without input returns to scanning and saves nothing') // page.clock; Review Focus 1
-test('an unrelated QR code shows "Card not recognized", then scanning resumes') // Review Focus 3
+test('an unrelated QR code shows "Card not recognized", and the app keeps running') // Review Focus 3, project other-qr
 test('camera denied shows the message and Try again')          // Review Focus 5
 test('8 clock-ins submitted together in a real browser keep a valid chain') // 8 people; the early-commit risk needs real IndexedDB
 ```
@@ -334,12 +336,12 @@ test('8 clock-ins submitted together in a real browser keep a valid chain') // 8
 - [ ] **Step 1: Write the failing tests.**
 
 ```ts
-test('after the first visit, the app reloads offline and records a clock-in by camera') // wait for the service worker, context.setOffline(true), reload, full clock-in
+test('after the first visit, the app reloads offline and records a clock-in by camera') // project card: wait for the service worker, context.setOffline(true), reload, full clock-in
 test('a normal build does not expose window.__core') // build without --mode e2e, search dist for "__core"
 ```
 
 - [ ] **Step 2:** Run `npm run e2e`. Expected: the offline test FAILS.
 - [ ] **Step 3: Implement.** Use `vite-plugin-pwa` with `registerType: 'prompt'`, so an update never reloads the station in the middle of a clock-in. Precache js, css, html and png, including the qr-scanner worker. Manifest: name "Barangay Attendance", `display: 'standalone'`. The icons are a plain original mark, not a government seal.
 - [ ] **Step 4:** Run `npm run build`, `npm test` and `npm run e2e`. Expected: all PASS.
-- [ ] **Step 5: Write the README** (install, run, test) **and the phase report** with the spec's headings: files, what was implemented, how to run it, test commands, errors or unfinished work, and whether the tests passed, with the actual output. List the known limits: no officer login, no manual entry, no backup, and not tested on the station device.
+- [ ] **Step 5: Write the README** (install, run, test) **and the phase report** with the spec's headings: files, what was implemented, how to run it, test commands, errors or unfinished work, and whether the tests passed, with the actual output. List the known limits: no officer login (so the spec's test "only the DTR officer unlocks" is deferred to phase 3, not passed), no manual entry, no backup, and not tested on the station device.
 - [ ] **Step 6:** Commit: `feat: offline install and phase 1 report`. Stop here. Phase 2 starts only after the owner approves.
