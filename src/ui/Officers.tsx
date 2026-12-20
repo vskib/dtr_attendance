@@ -44,7 +44,7 @@ export function Officers() {
               <p>{o.email}</p>
             </div>
             <div className="actions">
-              <button type="button" className="btn" disabled={busy} onClick={() => void act(() => setOfficer(o.email, o.full_name, false))}>
+              <button type="button" className="btn danger" disabled={busy} onClick={() => void act(() => setOfficer(o.email, o.full_name, false))}>
                 Remove
               </button>
             </div>

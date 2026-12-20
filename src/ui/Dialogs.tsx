@@ -40,6 +40,7 @@ export function ReasonDialog(props: {
   title: string
   person?: Person
   note?: string
+  danger?: boolean
   children?: ReactNode // shown above the reason
   startAt?: RefObject<HTMLElement | null> // gets the focus first, instead of the reason
   check?: () => boolean // false stops the save: something in `children` is wrong, and it says what
@@ -47,7 +48,7 @@ export function ReasonDialog(props: {
   onClose: () => void
   onBusy: (busy: boolean) => void
 }) {
-  const { title, person, note, children, startAt, check, perform, onClose, onBusy } = props
+  const { title, person, note, danger, children, startAt, check, perform, onClose, onBusy } = props
   const titleId = useId()
   const fieldId = useId()
   const [reason, setReason] = useState('')
@@ -67,7 +68,7 @@ export function ReasonDialog(props: {
   }
 
   return (
-    <Modal titleId={titleId} busy={busy} onClose={onClose}>
+    <Modal titleId={titleId} busy={busy} onClose={onClose} className={danger ? 'danger-dialog' : undefined}>
       <form onSubmit={submit} noValidate>
         <h2 id={titleId}>{title}</h2>
         {person && <h3>{person.name}</h3>}
@@ -96,7 +97,7 @@ export function ReasonDialog(props: {
           <button type="button" className="btn" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="submit" className="btn primary" disabled={busy}>
+          <button type="submit" className={danger ? 'btn danger' : 'btn primary'} disabled={busy}>
             {title}
           </button>
         </div>

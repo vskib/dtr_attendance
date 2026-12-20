@@ -102,7 +102,7 @@ export function SpecialDayDialog(props: {
                   </div>
                   <button
                     type="button"
-                    className="btn"
+                    className="btn danger"
                     aria-label={`Remove ${SPECIAL_TEXT[s.kind]} for ${nameOf(s.personId)}`}
                     onClick={() => {
                       setRemoving(s)

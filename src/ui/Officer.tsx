@@ -319,6 +319,7 @@ export function Officer(props: {
           title={REASON_TEXT[dialog.kind].title}
           person={dialog.person}
           note={REASON_TEXT[dialog.kind].note}
+          danger={dialog.kind === 'remove'}
           perform={(reason) => perform(dialog, reason)}
           onBusy={onBusy}
           onClose={closeDialog}

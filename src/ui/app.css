@@ -434,7 +434,12 @@ main > .panel.signin { margin: auto; }
   .brand span { width: 34px; }
 }
 
-.btn.danger { color: var(--danger); }
+dialog.danger-dialog { border-top: 5px solid var(--danger); }
+dialog.danger-dialog h2,
+dialog.danger-dialog h2 + p { color: var(--danger); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger:hover:not(:disabled) { background: #961f18; border-color: #961f18; }
+.btn.danger:active:not(:disabled) { background: #7f1a14; border-color: #7f1a14; }
 
 .categories { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
 .categories .btn span { padding: 0 7px; border-radius: 999px; background: var(--wash); color: var(--ink); font-size: 12px; }
