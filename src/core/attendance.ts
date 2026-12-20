@@ -130,7 +130,8 @@ export async function clockIn(
     tables: [db.flags],
     write: async (saved) => {
       // earlier than the entry before it: the device clock was set back, so the officer should look
-      const before = await db.log.where(':id').below(saved.seq).last()
+      // compared with scans only: a correction by hand carries a past time on purpose
+      const before = await db.log.where(':id').below(saved.seq).and((e) => e.type === 'scan').last()
       if (before && saved.atUtc < before.atUtc) await db.flags.add({ entryId: saved.id, kind: 'clock_back', atUtc: saved.atUtc })
     },
   })

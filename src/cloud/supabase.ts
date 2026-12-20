@@ -60,6 +60,7 @@ export async function upload(batch: { id: string; kind: string; body: unknown }[
   if (!error) return
   if (error.code === 'P0001') throw new Error(`The server refused the records: ${error.message}`)
   if (error.code === '42501') throw new Error('This account may not upload. Run supabase/queries/make_station.sql for it.')
+  if (error.code === '23505') throw new Error('The server already has different records in the same place. This device may have been restored while the old one was still used.')
   if (error.code === 'PGRST202') throw new Error('Run supabase/migrations/0002_sync.sql first.')
   throw new Error('Could not reach the server. It will try again.')
 }

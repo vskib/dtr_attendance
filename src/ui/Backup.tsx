@@ -91,7 +91,6 @@ export function Backup({ db, onBusy, onSecret }: { db: AppDb; onBusy: (busy: boo
           ))}
         </ul>
         <div className="actions">
-          <button type="button" className="btn" onClick={() => window.print()}>Print</button>
           <button
             type="button"
             className="btn primary"

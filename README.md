@@ -1,6 +1,14 @@
 # Barangay Attendance (QR card + PIN)
 
-**This is a test version. Do not use it for real records.** It has no login. Anyone at the device can open the Officer page and add people, unlock an account, reset a PIN and see the new one, or make a working card for anyone. So the 3-try PIN limit and the records cannot be trusted until phase 3.
+**Not yet ready for real records.** Sign-in, approvals, the server copy and backup are built but have not been tested. Go through the [trial checklist](docs/trial-checklist.md) first.
+
+- [Installation guide](docs/installation-guide.md)
+- [Staff guide](docs/staff-guide.md) (one page)
+- [Trial checklist](docs/trial-checklist.md)
+- [Privacy notice](docs/privacy-notice.md) (to be completed by the barangay)
+- [Supabase setup](supabase/SETUP.md)
+
+A build with `.env.production` asks the officer to sign in. A build without a Supabase address is test mode: no login, so anyone at the device can change anything.
 
 ## Where your records live
 
@@ -11,7 +19,7 @@
 - On an iPhone or iPad, the Safari tab and the Home Screen app also keep separate records.
 - The browser can delete the data when space runs low. The app asks the browser to keep it, but the browser may say no.
 - Safari may delete the data after about a week without use, if the app is not on the Home Screen.
-- There is no backup in this version.
+- **Officer > Backup** keeps a copy on the server and saves a backup file. Restore works only on an empty device.
 
 Cards have a color band and a label by type: Official red, Staff blue, Tanod green, BHW purple, Other gray.
 
@@ -56,7 +64,7 @@ A day off never stops a scan. More in the [phase 2 report](docs/phase-2-report.m
 
 ## Monthly DTR (Form 48)
 
-Press **DTR** on the Officer page, choose a month and people, then **Make PDF**. Each person gets an A4 page with two copies of the form. Special days, undertime and the PDF have had no automated tests and no review: check the figures by hand and compare the layout with the barangay's own form. Signature and approval lines are left blank.
+Press **DTR** on the Officer page, choose a month and people, then **Make PDF**. Each person gets an A4 page with two copies of the form. Special days, undertime and the PDF have had no automated tests and no review: check the figures by hand and compare the layout with the barangay's own form. The approver approves a month on the same page; an approved DTR shows their name.
 
 ## Station device
 
@@ -107,6 +115,6 @@ Import the GitHub repository in Vercel and use:
 - Framework preset: **Vite**
 - Build command: `npm run build`
 - Output directory: `dist`
-- Environment variables: none
+- Environment variables: none (`.env.production` holds the public project address and publishable key)
 
 `vercel.json` only stops the browser from keeping old copies of `sw.js`, `registerSW.js` and the manifest.
