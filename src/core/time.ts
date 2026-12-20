@@ -16,3 +16,20 @@ export function formatLocalTime(d: Date): string {
   const m = String(p.getUTCMinutes()).padStart(2, '0')
   return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? 'AM' : 'PM'}`
 }
+
+/** Minutes since Philippine midnight. */
+export function localMinutes(d: Date): number {
+  const p = phFields(d)
+  return p.getUTCHours() * 60 + p.getUTCMinutes()
+}
+
+/** Day of the week for a 'YYYY-MM-DD' date: 0 = Sunday. */
+export function weekday(date: string): number {
+  return new Date(`${date}T00:00:00Z`).getUTCDay()
+}
+
+/** '13:05' -> '1:05 PM' */
+export function formatHHMM(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}

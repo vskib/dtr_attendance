@@ -29,9 +29,17 @@ export interface LogEntry {
   prevHash: string
   hash: string
 }
-export type AuditAction = 'person_registered' | 'card_reissued' | 'pin_reset' | 'pin_changed' | 'unlocked' | 'locked_out'
+export type AuditAction =
+  | 'person_registered' | 'card_reissued' | 'pin_reset' | 'pin_changed' | 'unlocked' | 'locked_out'
+  | 'schedule_set' | 'duty_changed' | 'note_set'
 export interface AuditRow { seq?: number; atUtc: string; actor: string; action: AuditAction; personId: string; reason: string }
 export interface LogHead { seq: number; hash: string }
+export interface Block { start: string; end: string } // 'HH:MM', 24-hour
+export type Duty = [Block] | [Block, Block]
+export type Week = (Duty | null)[] // 7 items, index 0 = Sunday
+export interface ScheduleRow { seq?: number; personId: string; from: string; week: Week; atUtc: string }
+export interface DutyChangeRow { seq?: number; personId: string; date: string; duty: Duty | null; reason: string; atUtc: string }
+export interface NoteRow { seq?: number; personId: string; date: string; text: string; atUtc: string }
 export interface MetaRow { key: string; value: unknown }
 
 export class AppDb extends Dexie {
@@ -41,6 +49,9 @@ export class AppDb extends Dexie {
   log!: EntityTable<LogEntry, 'seq'>
   audit!: EntityTable<AuditRow, 'seq'>
   meta!: EntityTable<MetaRow, 'key'>
+  schedules!: EntityTable<ScheduleRow, 'seq'>
+  dutyChanges!: EntityTable<DutyChangeRow, 'seq'>
+  notes!: EntityTable<NoteRow, 'seq'>
 
   constructor(name: string) {
     // 'strict' asks the browser to confirm a save only after writing it to disk, so a power cut is less likely to lose one
@@ -53,7 +64,13 @@ export class AppDb extends Dexie {
       audit: '++seq, personId',
       meta: 'key',
     })
-    for (const table of [this.log, this.audit]) {
+    // version 1 stays as declared above; devices that already hold it upgrade with all rows kept
+    this.version(2).stores({
+      schedules: '++seq, personId',
+      dutyChanges: '++seq, personId, date',
+      notes: '++seq, date',
+    })
+    for (const table of [this.log, this.audit, this.schedules, this.dutyChanges, this.notes]) {
       table.hook('updating', () => { throw new Error('append-only') })
       table.hook('deleting', () => { throw new Error('append-only') })
     }
