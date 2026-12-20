@@ -64,6 +64,15 @@ test('changed past entry is detected', async () => {
   expect(await verifyDbChain(db)).toEqual({ ok: false, seq: 2 })
 })
 
+test('a changed newest entry with a recomputed hash is detected', async () => {
+  await appendThree()
+  const e3 = (await db.log.get(3)) as LogEntry
+  const { hash: _old, ...body } = { ...e3, atUtc: '2026-12-21T05:00:00.000Z' }
+  const changed = { ...body, hash: await sha256Hex(canonicalEntry(body)) }
+  await raw('log', (s) => { s.put(changed) })
+  expect(await verifyDbChain(db)).toEqual({ ok: false, seq: 3 })
+})
+
 test('deleted past entry is detected', async () => {
   await appendThree()
   await raw('log', (s) => { s.delete(2) })

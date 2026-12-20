@@ -76,6 +76,9 @@ export async function verifyChain(entries: LogEntry[], head: LogHead | null): Pr
 }
 
 export async function verifyDbChain(db: AppDb): Promise<ChainResult> {
-  const [entries, headRow] = await Promise.all([db.log.orderBy('seq').toArray(), db.meta.get(HEAD_KEY)])
-  return verifyChain(entries, (headRow?.value as LogHead | undefined) ?? null)
+  const { entries, head } = await db.transaction('r', db.log, db.meta, async () => ({
+    entries: await db.log.orderBy('seq').toArray(),
+    head: ((await db.meta.get(HEAD_KEY))?.value as LogHead | undefined) ?? null,
+  }))
+  return verifyChain(entries, head)
 }
