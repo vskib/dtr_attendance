@@ -483,6 +483,11 @@ main:has(.officer) > header { display: none; }
 
 .btn.danger { color: var(--danger); }
 
+.categories { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+.categories .btn span { padding: 0 7px; border-radius: 999px; background: var(--wash); color: var(--ink); font-size: 12px; }
+.categories .btn[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.admin section > .group-title { margin: 18px 0 8px; font-size: 16px; }
+
 @media print {
   @page { size: 85.6mm 54mm; margin: 0; }
   html, body { height: auto; overflow: visible; background: #fff; }

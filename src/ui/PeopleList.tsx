@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import type { Person } from '../core/db'
+import type { Person, PersonType } from '../core/db'
 import { SelectionBar, type BatchPerson } from './BatchPrint'
 import { LockKeyhole, Plus, CalendarDays, IdCard, KeyRound, LockOpen, ShieldCheck, Users, ChevronDown, Pencil, Trash } from './icons'
-import { typeColor, typeLabel } from './types'
+import { TYPES, typeColor, typeLabel } from './types'
 
 export type Row = { person: Person; locked: boolean }
 export type Dialog =
@@ -33,7 +33,10 @@ export function PeopleList(props: {
   const { rows, loadFailed, query, onQuery, selected, onSelect, onToggle, onAdd, onEdit, onDialog } = props
   const [open, setOpen] = useState<string | null>(null) // whose actions are showing
   const q = query.trim().toLowerCase()
-  const shown = rows?.filter((r) => r.person.name.toLowerCase().includes(q)) ?? []
+  const [category, setCategory] = useState<PersonType | 'all'>('all')
+  const shown = rows?.filter((r) => (category === 'all' || r.person.personType === category) && r.person.name.toLowerCase().includes(q)) ?? []
+  const count = (type: PersonType) => rows?.filter((r) => r.person.personType === type).length ?? 0
+  const groups = TYPES.map((t) => ({ ...t, members: shown.filter((r) => r.person.personType === t.value) })).filter((g) => g.members.length > 0)
   const selectedPeople = () =>
     (rows ?? []).filter((r) => selected.has(r.person.id)).map((r) => ({ person: r.person, hidden: !shown.includes(r) }))
   return (
@@ -55,13 +58,21 @@ export function PeopleList(props: {
         Search by name
         <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} />
       </label>
+      <div className="categories" role="group" aria-label="Category">
+        {[{ value: 'all' as const, label: 'All', total: rows?.length ?? 0 }, ...TYPES.map((t) => ({ value: t.value, label: t.label, total: count(t.value) }))].map((c) => (
+          <button key={c.value} type="button" className="btn" aria-pressed={category === c.value} onClick={() => setCategory(c.value)}>
+            {c.label}
+            <span>{c.total}</span>
+          </button>
+        ))}
+      </div>
       {loadFailed && (
         <p role="alert" className="field-error">
           Something went wrong. Please reload the page.
         </p>
       )}
       {rows && rows.length === 0 && <p className="empty">No people yet. Add the first person.</p>}
-      {rows && rows.length > 0 && shown.length === 0 && <p className="empty">No one matches that name.</p>}
+      {rows && rows.length > 0 && shown.length === 0 && <p className="empty">{q ? 'No one matches that name.' : 'No one in this category yet.'}</p>}
       {rows && (
         <SelectionBar
           shown={shown.map((r) => r.person)}
@@ -71,8 +82,11 @@ export function PeopleList(props: {
           onSchedule={() => onDialog({ kind: 'schedule', people: selectedPeople(), fromSelection: true })}
         />
       )}
-      <ul className="people">
-        {shown.map(({ person, locked }) => (
+      {groups.map((group) => (
+        <section key={group.value}>
+          <h2 className="group-title">{group.label}</h2>
+          <ul className="people">
+        {group.members.map(({ person, locked }) => (
           <li key={person.id}>
             <label className="pick">
               <input type="checkbox" aria-label={`Select ${person.name}`} checked={selected.has(person.id)} onChange={() => onToggle(person.id)} />
@@ -132,7 +146,9 @@ export function PeopleList(props: {
             )}
           </li>
         ))}
-      </ul>
+          </ul>
+        </section>
+      ))}
     </section>
   )
 }
