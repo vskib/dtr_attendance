@@ -360,10 +360,10 @@ test.each([['before', 'pm_in'], ['after', 'am_out']])(
     if (when === 'before') await change()
     expect(await scan('2026-12-22T13:50')).toMatchObject({ slot })
     if (when === 'after') await change()
-    for (const now of ['2026-12-22T14:30', '2026-12-22T22:30']) {
-      expect(await judge(person.id, '2026-12-22', ph(now))).toMatchObject({ lateMin: 0, earlyMin: 0, missing: [] })
+    expect(await judge(person.id, '2026-12-22', ph('2026-12-22T14:30'))).toMatchObject({ lateMin: 0, earlyMin: 0, missing: [] })
+    for (const now of ['2026-12-22T22:30', '2026-12-23T09:00']) {
+      expect(await judge(person.id, '2026-12-22', ph(now))).toMatchObject({ lateMin: 0, earlyMin: 0, missing: ['pm_out'] })
     }
-    expect(await judge(person.id, '2026-12-22', ph('2026-12-23T09:00'))).toMatchObject({ lateMin: 0, earlyMin: 0, missing: ['pm_out'] })
     // the real departure is then saved as one
     expect(await scan('2026-12-22T22:00')).toMatchObject({ slot: 'pm_out' })
     expect(await judge(person.id, '2026-12-22', ph('2026-12-23T09:00'))).toMatchObject({ lateMin: 0, earlyMin: 0, missing: [] })
