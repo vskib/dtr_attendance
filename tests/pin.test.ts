@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { openDb, type AppDb } from '../src/core/db'
-import { PIN_ITERATIONS, changePin, checkPin, isValidPin, makeCredential, randomTempPin } from '../src/core/pin'
+import { PIN_ITERATIONS, CredentialChangedError, changePin, checkPin, isValidPin, makeCredential, randomTempPin } from '../src/core/pin'
 
 let db: AppDb
 let dbName: string
@@ -107,5 +107,33 @@ test('an unknown person throws and writes nothing', async () => {
   await expect(checkPin(db, 'nobody', right, now)).rejects.toThrow()
   await expect(changePin(db, 'nobody', '1234', now)).rejects.toThrow()
   expect(await db.credentials.count()).toBe(1)
+  expect(await auditRows()).toHaveLength(0)
+})
+
+test('checkPin uses the new credential when it is replaced while deriving', async () => {
+  const replacement = await makeCredential(id, '7305', false)
+  const pending = checkPin(db, id, right, now)
+  await db.credentials.put(replacement)
+  expect(await pending).toEqual({ kind: 'wrong', attemptsLeft: 2 })
+  expect(await checkPin(db, id, '7305', now)).toEqual({ kind: 'ok', mustChange: false })
+})
+
+test('changePin on a locked person rejects and changes nothing', async () => {
+  for (let i = 0; i < 3; i++) await checkPin(db, id, wrong, now)
+  const credential = await db.credentials.get(id)
+  const audit = await auditRows()
+  await expect(changePin(db, id, '7305', now)).rejects.toThrow('locked')
+  expect(await db.credentials.get(id)).toEqual(credential)
+  expect(await auditRows()).toEqual(audit)
+})
+
+test('changePin racing a reset does not overwrite the reset', async () => {
+  await db.credentials.put(await makeCredential(id, right, true))
+  const reset = await makeCredential(id, '1357', true)
+  const pending = changePin(db, id, '7305', now)
+  const settled = pending.then(() => null, (e: unknown) => e)
+  await db.credentials.put(reset)
+  expect(await settled).toBeInstanceOf(CredentialChangedError)
+  expect(await db.credentials.get(id)).toEqual(reset)
   expect(await auditRows()).toHaveLength(0)
 })

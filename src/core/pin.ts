@@ -1,4 +1,3 @@
-import { sha256Hex } from './chain'
 import type { AppDb, Credential } from './db'
 
 export const PIN_ITERATIONS = 600_000 // stored per credential, so it can change after phase 5 measurement
@@ -72,13 +71,20 @@ export async function checkPin(db: AppDb, personId: string, pin: string, now: Da
   }
 }
 
+export class CredentialChangedError extends Error {
+  constructor() { super('credential changed while the PIN was being changed') }
+}
+
 export async function changePin(db: AppDb, personId: string, newPin: string, now: Date): Promise<void> {
   if (!isValidPin(newPin)) throw new Error('PIN must be 4 digits')
+  const seen = await db.credentials.get(personId)
+  if (!seen) throw new Error('unknown person')
   const credential = await makeCredential(personId, newPin, false)
   await db.transaction('rw', db.credentials, db.audit, async () => {
     const cur = await db.credentials.get(personId)
     if (!cur) throw new Error('unknown person')
     if (cur.lockedAtUtc) throw new Error('locked')
+    if (cur.hash !== seen.hash) throw new CredentialChangedError() // e.g. an officer reset it meanwhile
     await db.credentials.put(credential)
     await db.audit.add({ atUtc: now.toISOString(), actor: 'employee', action: 'pin_changed', personId, reason: 'first use' })
   })

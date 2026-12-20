@@ -136,3 +136,8 @@ test('listPeople is ordered by name and shows who is locked', async () => {
   const list = await listPeople(db)
   expect(list.map((x) => [x.person.name, x.locked])).toEqual([['Ana', false], ['Berto', true]])
 })
+
+test('listPeople ignores case and accents and puts Ñ with N', async () => {
+  for (const name of ['zed', 'Ñora', 'bea', 'Olga', 'Ana', 'Nina', 'Álvaro']) await registerPerson(db, { ...input, name }, now)
+  expect((await listPeople(db)).map((x) => x.person.name)).toEqual(['Álvaro', 'Ana', 'bea', 'Nina', 'Ñora', 'Olga', 'zed'])
+})

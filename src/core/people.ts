@@ -76,7 +76,7 @@ export async function unlock(db: AppDb, personId: string, reason: string, now: D
 
 export async function listPeople(db: AppDb): Promise<{ person: Person; locked: boolean }[]> {
   return db.transaction('r', db.people, db.credentials, async () => {
-    const people = await db.people.orderBy('name').toArray()
+    const people = (await db.people.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'fil', { sensitivity: 'base' }))
     const credentials = await db.credentials.bulkGet(people.map((p) => p.id))
     return people.map((person, i) => ({ person, locked: credentials[i]?.lockedAtUtc != null }))
   })
