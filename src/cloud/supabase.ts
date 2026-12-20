@@ -24,6 +24,7 @@ export const authServer: AuthServer = {
   async signIn(email, password) {
     const client = await officerClient()
     const { data, error } = await client.auth.signInWithPassword({ email, password })
+    if (error?.code === 'email_not_confirmed') return { kind: 'unconfirmed' }
     if (error) return unreachable(error.status) ? { kind: 'offline' } : { kind: 'wrong' }
     const roles = await client.rpc('my_roles')
     if (roles.error) return roles.error.code === 'PGRST202' ? { kind: 'setup' } : { kind: 'offline' }

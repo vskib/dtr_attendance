@@ -10,6 +10,7 @@ const ONLINE_WAIT_MS = 8_000
 export type ServerSignIn =
   | { kind: 'ok'; id: string; name: string; roles: Role[] }
   | { kind: 'wrong' }
+  | { kind: 'unconfirmed' }
   | { kind: 'offline' }
   | { kind: 'setup' } // the database file has not been run
 export interface AuthServer {
@@ -19,6 +20,7 @@ export interface AuthServer {
 export type SignInResult =
   | { kind: 'ok'; actor: Actor; offline: boolean }
   | { kind: 'wrong' }
+  | { kind: 'unconfirmed' }
   | { kind: 'noRole' }
   | { kind: 'setup' }
   | { kind: 'needsInternet' } // never signed in here, too long ago, or too many wrong offline tries
@@ -30,7 +32,7 @@ export async function signIn(db: AppDb, server: AuthServer, email: string, passw
     server.signIn(key, password).catch((): ServerSignIn => ({ kind: 'offline' })),
     new Promise((resolve) => setTimeout(() => resolve({ kind: 'offline' }), ONLINE_WAIT_MS)),
   ])
-  if (online.kind === 'wrong' || online.kind === 'setup') return online // never checked offline instead
+  if (online.kind === 'wrong' || online.kind === 'unconfirmed' || online.kind === 'setup') return online // never checked offline instead
   if (online.kind === 'ok') {
     if (online.roles.length === 0) {
       await db.accounts.delete(key)

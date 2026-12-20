@@ -11,6 +11,7 @@ import { PasswordField } from './PasswordField'
 const IDLE_MS = 10 * 60_000
 const PROBLEMS: Record<Exclude<SignInResult['kind'], 'ok'>, string> = {
   wrong: 'Wrong email or password.',
+  unconfirmed: 'This email is not confirmed yet. Confirm it in Supabase, under Authentication.',
   noRole: 'This account has no officer or approver role. Ask the approver.',
   setup: 'The database is not set up yet. Run supabase/migrations/0001_roles.sql and make the first approver.',
   needsInternet: 'Connect to the internet to sign in.',
