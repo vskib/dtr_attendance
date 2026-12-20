@@ -1,4 +1,5 @@
 import { useEffect, useState, type MutableRefObject } from 'react'
+import { RefreshCw } from './icons'
 import type { Block } from './Officer'
 
 const TRIGGER = 90 // pixels of pull, after the resistance
@@ -46,9 +47,13 @@ export function PullToRefresh({ block }: { block: MutableRefObject<Block> }) {
   }, [block])
 
   if (pull < 8) return null
+  const ready = pull >= TRIGGER
   return (
-    <div className="pull no-print" role="status" style={{ transform: `translate(-50%, ${pull}px)` }}>
-      {pull >= TRIGGER ? 'Release to refresh' : 'Pull to refresh'}
+    <div className="pull no-print" role="status" aria-label={ready ? 'Release to refresh' : 'Pull to refresh'} style={{ transform: `translate(-50%, ${pull}px)` }}>
+      {/* the arrow turns with the pull, and turns green when letting go will refresh */}
+      <span className={ready ? 'ready-to-go' : undefined} style={{ transform: `rotate(${pull * 3}deg)` }}>
+        <RefreshCw />
+      </span>
     </div>
   )
 }

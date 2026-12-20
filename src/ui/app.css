@@ -471,6 +471,10 @@ main:has(.officer) > header { display: none; }
   .people li > .btn { min-width: 44px; padding: 0; gap: 0; font-size: 0; } /* the arrow alone; the label is still read out */
 }
 
+.pull { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--muted); }
+.pull span { display: grid; }
+.pull .ready-to-go { color: var(--accent); }
+
 @media print {
   @page { size: 85.6mm 54mm; margin: 0; }
   html, body { height: auto; overflow: visible; background: #fff; }
