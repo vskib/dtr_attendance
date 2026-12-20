@@ -1,12 +1,25 @@
 # Barangay Attendance (QR card + PIN)
 
-**This is a test version.** It has no officer login, so it is not for real records. Records stay in the browser of the device that made them. Clearing browser data deletes them.
+**This is a test version. Do not use it for real records.** It has no login. Anyone at the device can open the Officer page and add people, unlock an account, reset a PIN and see the new one, or make a working card for anyone. So the 3-try PIN limit and the records cannot be trusted until phase 3.
+
+## Where your records live
+
+- Records are kept separately for each device, each browser and each web address.
+- People added on the laptop do not exist on an iPhone.
+- People added on `localhost` or on a Vercel preview address do not exist on the main address.
+- A card works only where it was made. Anywhere else it says "Card not recognized".
+- On an iPhone or iPad, the Safari tab and the Home Screen app also keep separate records.
+- The browser can delete the data when space runs low. The app asks the browser to keep it, but the browser may say no.
+- Safari may delete the data after about a week without use, if the app is not on the Home Screen.
+- There is no backup in this version.
+
+Cards have a color band and a label by type: Official red, Staff blue, Tanod green, BHW purple, Other gray.
 
 What it does now (phase 1): add people, print their QR cards, scan a card with the camera, enter a PIN, and record the clock-in. It works with no internet after the first visit.
 
 ## Install and run
 
-You need Node.js. In this folder:
+You need Node.js 22.12 or newer. In this folder:
 
 ```
 npm install
@@ -24,16 +37,47 @@ Open the address that `preview` prints (usually http://localhost:4173) in Chrome
 4. Print the card at **100% scale**. The printed card should measure 85.6 x 54 mm.
 5. Go back to the station and scan the card. Enter the temporary PIN shown when the card was made, then choose a new PIN.
 
+## Station device
+
+Set the screen of the station device never to sleep. A sleeping screen stops the camera.
+
+## Trial on a phone or tablet
+
+The screens are designed for tablets and laptops.
+
+1. Use only the main https address. Not `localhost`, not a preview address.
+2. Install the app first (Add to Home Screen). Open the installed app once while online.
+3. Register, print and scan in that same installed app.
+4. First check that **Print** works on the iPhone. Use a made-up person. Printing is untested on iPhone and may do nothing in the Home Screen app.
+5. If Print does nothing, do the whole trial in one Safari tab instead, or on the laptop.
+
 ## Test
+
+Run this once, before the browser tests:
+
+```
+npx playwright install chromium
+```
+
+Then:
 
 ```
 npm test        # logic tests
-npm run e2e     # browser tests (starts its own server; needs Playwright's Chromium)
+npm run e2e     # browser tests (starts its own server)
 ```
+
+Node.js 22.12 or newer is needed.
 
 ## Updates
 
-When a new version is deployed, the station keeps running the old one until the app is fully closed and opened again. There is no update button. This way an update never interrupts a clock-in.
+When a new version is deployed, the station keeps running the old one. There is no update button. This way an update never interrupts a clock-in.
+
+To update the station:
+
+1. While online, open the app and wait a minute.
+2. Close it and every other tab of this site, then open it again.
+
+Reloading the page is not enough.
 
 ## Deploy on Vercel
 

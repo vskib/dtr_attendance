@@ -43,7 +43,8 @@ export class AppDb extends Dexie {
   meta!: EntityTable<MetaRow, 'key'>
 
   constructor(name: string) {
-    super(name)
+    // 'strict': the browser confirms a save only after it reached the disk, so a power cut cannot lose a confirmed clock-in
+    super(name, { chromeTransactionDurability: 'strict' })
     this.version(1).stores({
       people: 'id, name',
       cards: 'id, &tokenHash, personId',

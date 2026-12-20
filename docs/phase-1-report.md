@@ -16,7 +16,10 @@ For the owner and whoever runs the hall station.
 - Scan the card, enter the PIN, the clock-in is saved in the next free slot of the day. New people choose their own PIN on first use.
 - Append-only log with a hash chain; "Check records" finds a changed or deleted entry.
 - Philippine time (UTC+8) always.
-- Offline install: the app, the camera reader and the font are cached on the first visit. The app can be installed on the home screen. Updates wait until the app is fully closed and opened.
+- Offline install: the app, the camera reader and the font are cached on the first visit. The app can be installed on the home screen. Updates wait until the app and every other tab of this site are closed and opened again. Reloading is not enough.
+- The app asks the browser to keep its storage. The browser may refuse.
+- Clock-ins are saved with strict durability, so a confirmed clock-in survives a power cut.
+- Cards have a color band and label by type: Official red, Staff blue, Tanod green, BHW purple, Other gray.
 
 ## How to run it
 
@@ -30,9 +33,12 @@ See `README.md`: `npm install`, `npm run build`, `npm run preview`.
 
 Known limits:
 
-- **No officer login.** Anyone who opens `#/officer` can add people. The test "only the DTR officer unlocks" is deferred to phase 3. It is not passed.
-- No manual entry of a missed scan, and no backup or export. Records live only in this browser; clearing browser data deletes them.
-- Not tested on the station device, with a real camera, or with a real printer. Camera tests use Chromium's fake camera.
+- **No login.** Anyone at the device can open the Officer page and add people, unlock an account, reset a PIN and see the new one, or make a working card for anyone. So until phase 3, the 3-try limit and the records cannot be trusted for real use. The test "only the DTR officer unlocks" is deferred to phase 3. It is not passed.
+- **Records are separate for each device, browser and web address.** People added on the laptop do not exist on an iPhone. People added on localhost or a Vercel preview address do not exist on the main address. A card works only where it was made, otherwise it says "Card not recognized". On an iPhone or iPad, the Safari tab and the Home Screen app also keep separate records.
+- **The browser can delete the data** when space runs low. The app asks for permanent storage, but the browser may refuse. Safari may delete data after about a week without use if the app is not on the Home Screen. There is no backup in this version.
+- **"Check records" covers only the attendance records.** It does not cover the people list or the officer's action log. It cannot detect a fully erased database, or records rebuilt by someone with full control of the device.
+- No manual entry of a missed scan, and no export.
+- Tried by the owner on the laptop on Dec 20, 2026: its webcam read both the printed card and a phone photo of the QR. Still untested: the hall's own device, an iPhone or tablet, printing from iOS, the printed size, and Vercel.
 - `npm audit` shows 4 moderate findings, all in build-only tools (not in the app that runs at the hall).
 - Open questions for the owner: how half days are recorded, what to do when the noon scan is missed, and night duty that crosses midnight.
 
@@ -44,7 +50,7 @@ Final run (Dec 20, 2026):
  Test Files  7 passed (7)
       Tests  70 passed (70)
 
-  53 passed (26.0s)
+  65 passed (22.9s)
 ```
 
 The first is `npm test`, the second `npm run e2e`. `npm run build` is clean. A search of the normal build for `window.__core` (the test-only hook) finds nothing; one e2e test checks this.

@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      // a new version waits until the app is fully closed and opened again, so it never reloads in the middle of a clock-in
+      // a new version waits until the app and every other tab of this site are closed, then opened again (a reload is not enough), so it never reloads in the middle of a clock-in
       registerType: 'prompt',
       workbox: { globPatterns: ['**/*.{js,css,html,png,svg,woff2}'] },
       includeAssets: ['icon-192.png', 'icon-512.png'],

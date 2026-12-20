@@ -212,4 +212,5 @@ The build runs in phases. Each phase ends with a report: files created or change
 
 - The screens follow the owner's Figma design.
 - Officers and the approver log in with Supabase Auth, not the 4-digit PIN shown in the Figma design.
-- Hosting is Vercel, deployed from GitHub.
+- Hosting is Vercel, deployed from GitHub. This replaces the Cloudflare Pages and GitHub Pages options named earlier.
+- Cards show a color band and label by person type: Official red, Staff blue, Tanod green, BHW purple, Other gray.
