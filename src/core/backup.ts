@@ -69,3 +69,16 @@ export async function restoreBackup(db: AppDb, text: string, now: Date): Promise
   })
   return issued
 }
+
+export interface BackupSummary { people: number; entries: number; from: string | null; to: string | null }
+
+/** What a restore would bring back, shown before doing it. */
+export function previewBackup(text: string): BackupSummary {
+  try {
+    const { tables } = JSON.parse(text) as { tables: { people: Person[]; log: LogEntry[] } }
+    const dates = tables.log.map((e) => e.localDate).sort()
+    return { people: tables.people.filter((p) => !p.removedAtUtc).length, entries: tables.log.length, from: dates[0] ?? null, to: dates[dates.length - 1] ?? null }
+  } catch {
+    throw new RestoreProblem('This is not a backup file.')
+  }
+}

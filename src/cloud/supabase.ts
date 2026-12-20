@@ -82,3 +82,20 @@ export async function signInStation(email: string, password: string): Promise<vo
 export async function signOutStation(): Promise<void> {
   await (await stationClient()).auth.signOut({ scope: 'local' })
 }
+
+/** Every record on the server, for restoring. The signed-in officer must be online. */
+export async function downloadRecords(): Promise<{ n: number; kind: string; body: Record<string, unknown> }[]> {
+  const client = await officerClient()
+  const all: { n: number; kind: string; body: Record<string, unknown> }[] = []
+  for (let after = 0; ; ) {
+    const { data, error } = await client.rpc('download_records', { after, max_rows: 500 })
+    if (error) {
+      if (error.code === 'PGRST202') throw new Error('Run supabase/migrations/0003_restore.sql first.')
+      throw explain(error)
+    }
+    const rows = data as { n: number; kind: string; body: Record<string, unknown> }[]
+    if (rows.length === 0) return all
+    all.push(...rows)
+    after = rows[rows.length - 1].n
+  }
+}

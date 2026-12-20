@@ -81,3 +81,7 @@ Every role change is kept in the `role_history` table, which you can read under 
 2. Under **Authentication > Users**, add one more user for the hall device, with **Auto Confirm User** ticked. Use a strong password that no person uses.
 3. Run [`queries/make_station.sql`](queries/make_station.sql) with that email. You should see one row.
 4. In the app, open **Officer > Backup**, and sign the device in with that email and password once.
+
+## 7. Restore from the server copy
+
+Run [`migrations/0003_restore.sql`](migrations/0003_restore.sql) once. Then on an empty device, sign in as an officer while online, open **Officer > Backup** and press **Check the server copy**.

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { syncNow } from '../cloud/autoSync'
 import { CLOUD } from '../cloud/config'
-import { signInStation, signOutStation } from '../cloud/supabase'
-import { exportBackup, isEmptyDevice, restoreBackup, RestoreProblem } from '../core/backup'
+import { downloadRecords, signInStation, signOutStation } from '../cloud/supabase'
+import { exportBackup, isEmptyDevice, previewBackup, restoreBackup, RestoreProblem, type BackupSummary } from '../core/backup'
+import { verifyDbChain, type ChainResult } from '../core/chain'
+import { backupFromRecords } from '../core/serverCopy'
 import type { AppDb, Person } from '../core/db'
 import { syncState, type SyncState } from '../core/sync'
 import { formatLocalTime, toLocalDate } from '../core/time'
@@ -20,11 +22,24 @@ export function Backup({ db, onBusy, onSecret }: { db: AppDb; onBusy: (busy: boo
   const [password, setPassword] = useState('')
   const [problem, setProblem] = useState('')
   const [issued, setIssued] = useState<Issued | null>(null)
+  const [found, setFound] = useState<{ text: string; source: string; summary: BackupSummary } | null>(null)
+  const [chain, setChain] = useState<ChainResult | null>(null)
+  const [online, setOnline] = useState(navigator.onLine)
+  useEffect(() => {
+    const changed = () => setOnline(navigator.onLine)
+    window.addEventListener('online', changed)
+    window.addEventListener('offline', changed)
+    return () => {
+      window.removeEventListener('online', changed)
+      window.removeEventListener('offline', changed)
+    }
+  }, [])
   const { run, busy, error } = useAction(onBusy)
 
   const load = useCallback(async () => {
     setState(await syncState(db))
     setEmpty(await isEmptyDevice(db))
+    setChain(await verifyDbChain(db))
   }, [db])
   useEffect(() => void load(), [load])
 
@@ -62,11 +77,25 @@ export function Backup({ db, onBusy, onSecret }: { db: AppDb; onBusy: (busy: boo
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
     })
 
-  const restore = (file: File) =>
+  /** Reads the source and shows what is in it. Nothing is written yet. */
+  const look = (source: string, read: () => Promise<string>) =>
+    run(async () => {
+      setProblem('')
+      setFound(null)
+      try {
+        const text = await read()
+        setFound({ text, source, summary: previewBackup(text) })
+      } catch (e) {
+        setProblem(e instanceof Error ? e.message : 'Something went wrong.')
+      }
+    })
+
+  const restore = (text: string) =>
     run(async () => {
       setProblem('')
       try {
-        const people = await restoreBackup(db, await file.text(), new Date())
+        const people = await restoreBackup(db, text, new Date())
+        setFound(null)
         setIssued(people)
         onSecret(true)
       } catch (e) {
@@ -112,6 +141,30 @@ export function Backup({ db, onBusy, onSecret }: { db: AppDb; onBusy: (busy: boo
     <section className="panel admin">
       <h1 tabIndex={-1} className="page-title"><DatabaseBackup size={30} />Backup</h1>
 
+      <h2 className="group-title">Device health</h2>
+      <dl className="health">
+        <div>
+          <dt>Internet</dt>
+          <dd>{online ? 'Connected' : 'Offline'}</dd>
+        </div>
+        <div>
+          <dt>Server copy</dt>
+          <dd>{!CLOUD ? 'Not set up' : state?.on ? 'On' : 'Off: records are only on this device'}</dd>
+        </div>
+        {state?.on && (
+          <div>
+            <dt>Waiting to upload</dt>
+            <dd>{state.pending}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Attendance records</dt>
+          <dd className={chain && !chain.ok ? 'field-error' : undefined}>
+            {!chain ? 'Checking…' : chain.ok ? `${chain.count} entries, unchanged` : `Broken at entry ${chain.seq}. Keep the last good backup file.`}
+          </dd>
+        </div>
+      </dl>
+
       <h2 className="group-title">Copy on the server</h2>
       {!CLOUD && <p className="hint">No Supabase project is set up, so there is no server copy.</p>}
       {CLOUD && state?.on && (
@@ -150,19 +203,41 @@ export function Backup({ db, onBusy, onSecret }: { db: AppDb; onBusy: (busy: boo
         <button type="button" className="btn" disabled={busy} onClick={() => void download()}><Download />Save backup file</button>
       </div>
       {empty && (
-        <label>
-          Restore from a backup file
-          <input
-            type="file"
-            accept="application/json,.json"
-            disabled={busy}
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (file) void restore(file)
-            }}
-          />
-        </label>
+        <>
+          <h2 className="group-title">Restore this empty device</h2>
+          <label>
+            From a backup file
+            <input
+              type="file"
+              accept="application/json,.json"
+              disabled={busy}
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (file) void look(file.name, () => file.text())
+              }}
+            />
+          </label>
+          {CLOUD && (
+            <div className="actions">
+              <button type="button" className="btn" disabled={busy || !online} onClick={() => void look('the server copy', async () => backupFromRecords(await downloadRecords(), new Date()))}>
+                <Download />
+                Check the server copy
+              </button>
+            </div>
+          )}
+          {found && (
+            <div className="notice restore-preview">
+              <p>
+                From {found.source}: {found.summary.people} people and {found.summary.entries} attendance entries
+                {found.summary.from && ` from ${found.summary.from} to ${found.summary.to}`}.
+              </p>
+              <button type="button" className="btn primary" disabled={busy || found.summary.people === 0} onClick={() => void restore(found.text)}>
+                Restore
+              </button>
+            </div>
+          )}
+        </>
       )}
       {problem && <p role="alert" className="field-error">{problem}</p>}
       {error && <p role="alert" className="field-error">{error}</p>}
