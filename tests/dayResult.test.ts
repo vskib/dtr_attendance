@@ -72,6 +72,11 @@ test('no duty and no scans is off, also when a regular duty was removed', () => 
   expect(result({ ...dayOff, regular: true, reason: 'Holiday' }, [])).toMatchObject({ status: 'off', offSchedule: false })
 })
 
+test('a scan on a regular day whose duty was taken off is off schedule and not measured', () => {
+  expect(result({ ...dayOff, regular: true, reason: 'Holiday' }, [['am_in', '10:00']]))
+    .toEqual({ status: 'present', lateMin: 0, earlyMin: 0, missing: [], offSchedule: true })
+})
+
 test('missing scans are listed for past dates only', () => {
   expect(result(regular(split), [['am_in', '08:00']]).missing).toEqual(['am_out', 'pm_in', 'pm_out'])
   expect(result(regular(split), [['am_in', '08:00']], ph('23:00')).missing).toEqual([])

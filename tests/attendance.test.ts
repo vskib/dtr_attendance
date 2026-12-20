@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { chooseSlot, clockIn, identifyCard } from '../src/core/attendance'
 import { verifyDbChain } from '../src/core/chain'
+import { dayResult } from '../src/core/dayResult'
 import { openDb, type AppDb, type Duty, type Slot } from '../src/core/db'
 import { checkPin, makeCredential } from '../src/core/pin'
 import { registerPerson, reissueCard } from '../src/core/people'
-import { changeDuty, setSchedule } from '../src/core/schedule'
+import { changeDuty, dutyOn, setSchedule } from '../src/core/schedule'
 
 let db: AppDb
 const PIN = '4821'
@@ -258,6 +259,15 @@ test.each<[string, Duty | null, string[], (Slot | null)[]]>([
   ['8-12 and 1-5, first scan 12:55 PM', split, ['12:55', '17:00', '18:00'], ['pm_in', 'pm_out', null]],
   ['8-12 and 1-5, first scan 11:59 AM', split, ['11:59'], ['am_in']],
   ['8-12 and 1-5, first scan 12:00 PM', split, ['12:00'], ['pm_in']],
+  ['8-12 and 1-5, both noon scans missed', split, ['08:00', '17:00', '17:30'], ['am_in', 'pm_out', null]],
+  ['8-12 and 1-5, second scan 1:00 PM', split, ['08:00', '13:00'], ['am_in', 'am_out']],
+  ['8-12 and 1-5, PM arrival missed', split, ['08:00', '12:00', '17:00'], ['am_in', 'am_out', 'pm_out']],
+  ['8-12 and 1-5, second scan 3:59 PM', split, ['08:00', '15:59'], ['am_in', 'am_out']],
+  ['8-12 and 1-5, second scan 4:00 PM', split, ['08:00', '16:00'], ['am_in', 'pm_out']],
+  ['8-12 and 1-5, first scan 5:00 PM', split, ['17:00', '17:05'], ['pm_in', 'pm_out']],
+  ['last block of 1 hour, before its middle', [{ start: '08:00', end: '12:00' }, { start: '13:00', end: '14:00' }], ['08:00', '13:29'], ['am_in', 'am_out']],
+  ['last block of 1 hour, from its middle', [{ start: '08:00', end: '12:00' }, { start: '13:00', end: '14:00' }], ['08:00', '13:30'], ['am_in', 'pm_out']],
+  ['none, second scan in the evening', null, ['08:00', '17:00'], ['am_in', 'am_out']],
   ['2-10 PM', one('14:00', '22:00'), ['13:50', '22:05', '22:30'], ['pm_in', 'pm_out', null]],
   ['1-5 PM', one('13:00', '17:00'), ['11:50', '17:00'], ['pm_in', 'pm_out']],
   ['noon to 5 PM', one('12:00', '17:00'), ['11:50', '17:00'], ['pm_in', 'pm_out']],
@@ -321,3 +331,41 @@ test('a schedule changed while the PIN is checked decides the saved slot', async
   expect(await clockIn(db, { token, pin: PIN }, clock.now)).toMatchObject({ kind: 'recorded', slot: 'pm_in' })
   await clock.settle()
 })
+
+// 2026-12-27 is a Sunday: a day off in the default week.
+async function judge(personId: string, date: string, now: Date) {
+  const entries = await db.log.where('[personId+localDate]').equals([personId, date]).toArray()
+  return dayResult({ day: await dutyOn(db, personId, date), entries, date, registeredOn: '2026-12-21', now })
+}
+const ph = (time: string) => new Date(`${time}:00+08:00`)
+
+test('a substitute assigned after their first scan leaves at the end of duty: departure, not a late arrival', async () => {
+  const { token, person } = await enrolled()
+  const scan = (time: string) => clockIn(db, { token, pin: PIN }, () => ph(time))
+  expect(await scan('2026-12-27T11:50')).toMatchObject({ slot: 'am_in', onSchedule: false })
+  await changeDuty(db, [person.id], '2026-12-27', one('13:00', '17:00'), 'Covered for Ana', ph('2026-12-27T12:00'))
+  expect(await scan('2026-12-27T17:00')).toMatchObject({ slot: 'pm_out', onSchedule: true })
+  const expected = { status: 'present', lateMin: 0, earlyMin: 0, missing: [], offSchedule: true }
+  expect(await judge(person.id, '2026-12-27', ph('2026-12-27T17:01'))).toEqual(expected)
+  expect(await judge(person.id, '2026-12-27', ph('2026-12-28T09:00'))).toEqual(expected)
+})
+
+test.each([['before', 'pm_in'], ['after', 'am_out']])(
+  'scans at 8:00 AM and 1:50 PM, duty changed to 2-10 PM %s the second: no false early departure',
+  async (when, slot) => {
+    const { token, person } = await enrolled()
+    const scan = (time: string) => clockIn(db, { token, pin: PIN }, () => ph(time))
+    const change = () => changeDuty(db, [person.id], '2026-12-22', one('14:00', '22:00'), 'Moved', ph('2026-12-22T13:00'))
+    await scan('2026-12-22T08:00')
+    if (when === 'before') await change()
+    expect(await scan('2026-12-22T13:50')).toMatchObject({ slot })
+    if (when === 'after') await change()
+    for (const now of ['2026-12-22T14:30', '2026-12-22T22:30']) {
+      expect(await judge(person.id, '2026-12-22', ph(now))).toMatchObject({ lateMin: 0, earlyMin: 0, missing: [] })
+    }
+    expect(await judge(person.id, '2026-12-22', ph('2026-12-23T09:00'))).toMatchObject({ lateMin: 0, earlyMin: 0, missing: ['pm_out'] })
+    // the real departure is then saved as one
+    expect(await scan('2026-12-22T22:00')).toMatchObject({ slot: 'pm_out' })
+    expect(await judge(person.id, '2026-12-22', ph('2026-12-23T09:00'))).toMatchObject({ lateMin: 0, earlyMin: 0, missing: [] })
+  },
+)

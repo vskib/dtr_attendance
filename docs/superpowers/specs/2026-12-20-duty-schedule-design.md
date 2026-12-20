@@ -47,15 +47,17 @@ Builder's calls, open to change:
    - One block: arrival, then departure. Before noon these are the AM times, from noon the PM times. A block that crosses noon uses AM arrival and PM departure.
    - Two blocks: the four times in order. If the first scan of the day is at or after the end of the first block, it is PM arrival.
    - No duty that day: the four times in order. If the first scan is at or after 12:00 PM, it is PM arrival.
+   - Near the end of duty, a scan is the departure. If the person already scanned that day, a scan in the last 60 minutes of the last block (its second half, if the block is shorter than 2 hours) or later fills the day's final departure.
    - When the last time is filled, another scan is refused, as now.
 6. **Late and early.** Whole minutes, seconds ignored, no grace period.
 7. **Absent** shows once that day's duty has ended with no scans. It is never shown for the day the person was registered or earlier.
 8. **Missing scans** show only for past dates. They are not counted as minutes.
-9. **Not on regular schedule** shows when the weekly schedule has no duty that day and the person either scanned or was assigned duty. If assigned, late and early are measured against the assigned hours. If not assigned, they are not measured.
+9. **Not on regular schedule** shows when the weekly schedule has no duty that day and the person either scanned or was assigned duty. It also shows when the regular duty was taken off for that date and the person scanned. If assigned, late and early are measured against the assigned hours. If not assigned, they are not measured.
 10. **Station.** After an unassigned scan on a day with no duty, the station adds "Not on your schedule today."
 
 ## Known limits
 
-- If someone misses both noon scans, the afternoon departure is saved as AM departure. The list shows the missing scans. Correcting it needs phase 3.
+- If someone misses both noon scans, the scan at the end of duty is saved as PM departure, and the noon times show as missing. If they leave before the last hour, that scan is still saved as AM departure. Correcting either needs phase 3.
+- On a day with no duty, someone who works only the afternoon has two times, PM arrival and PM departure. Assign a substitute for a split evening duty before they scan.
 - Until phase 3 there is no login, so anyone at the device can change schedules.
 - Holidays must be taken off as single-date changes until the rest of phase 2.

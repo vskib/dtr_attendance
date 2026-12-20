@@ -34,7 +34,7 @@ export function dayResult(i: { day: DayDuty; entries: Scan[]; date: string; regi
   const { day: { duty, regular, assigned }, entries, date, registeredOn, now } = i
   const result: DayResult = {
     status: 'present', lateMin: 0, earlyMin: 0, missing: [],
-    offSchedule: !regular && (assigned || entries.length > 0),
+    offSchedule: (assigned && !regular) || (!duty && entries.length > 0),
   }
   if (!duty) return entries.length > 0 ? result : { ...result, status: 'off' }
 
@@ -52,7 +52,9 @@ export function dayResult(i: { day: DayDuty; entries: Scan[]; date: string; regi
     const first = byTime[0]
     const last = byTime[byTime.length - 1]
     if (!filled.has(arrival) && first !== filled.get(departure)) filled.set(arrival, first)
-    if (!filled.has(departure) && last !== filled.get(arrival)) filled.set(departure, last)
+    // a scan before the duty began is not a departure from it
+    const inDuty = localMinutes(new Date(last.atUtc)) > toMinutes(duty[0].start)
+    if (!filled.has(departure) && last !== filled.get(arrival) && inDuty) filled.set(departure, last)
   }
 
   duty.forEach((block, n) => {

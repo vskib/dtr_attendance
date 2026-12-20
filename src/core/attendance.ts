@@ -16,7 +16,17 @@ export type ClockResult = Refusal
 
 const TOO_SOON_MS = 60_000
 
-/** The time the next scan fills: the first of the day's times after every used one. null = day full. */
+/** From this minute on, a person who already scanned is leaving: the last hour of duty, or its second half if shorter. */
+function leavingFrom(duty: Duty): number {
+  const last = duty[duty.length - 1]
+  const end = toMinutes(last.end)
+  return Math.max(end - 60, (toMinutes(last.start) + end) / 2)
+}
+
+/**
+ * The time the next scan fills: the first of the day's times after every used one,
+ * or the final departure near the end of duty. null = day full.
+ */
 export function chooseSlot(duty: Duty | null, used: ReadonlySet<Slot>, minutes: number): Slot | null {
   const order = daySlots(duty)
   if (used.size === 0) {
@@ -25,6 +35,8 @@ export function chooseSlot(duty: Duty | null, used: ReadonlySet<Slot>, minutes: 
   }
   const latest = Math.max(...[...used].map((s) => SLOTS.indexOf(s)))
   const isLater = (s: Slot) => SLOTS.indexOf(s) > latest
+  const departure = order[order.length - 1]
+  if (duty && isLater(departure) && minutes >= leavingFrom(duty)) return departure
   const next = order.find(isLater)
   if (next) return next
   // The schedule changed after the latest scan and its order has nothing left. A schedule never refuses a scan.
