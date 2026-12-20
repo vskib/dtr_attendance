@@ -36,6 +36,7 @@ export async function makeCredential(personId: string, pin: string, mustChange: 
   return {
     personId, salt, hash: await deriveHash(pin, salt, PIN_ITERATIONS), iterations: PIN_ITERATIONS,
     mustChange, failedAttempts: 0, lockedAtUtc: null,
+    ...(mustChange && { tempPin: pin }),
   }
 }
 

@@ -11,6 +11,8 @@ export async function makeQr(token: string): Promise<string> {
 }
 
 const ORG_NAME = 'Barangay Banga'
+const ORG_PLACE = 'Tinambac, Camarines Sur'
+const CARD_NOTE = 'Official attendance ID. If found, please return to the Barangay Hall.'
 
 /** The card itself, the same for one card and for a batch. */
 export function IdCard({ person, qr }: { person: Person; qr: string }) {
@@ -22,9 +24,18 @@ export function IdCard({ person, qr }: { person: Person; qr: string }) {
       </div>
       <div className="card-body">
         <div className="card-text" data-testid="card-text">
-          <p className="card-org">{ORG_NAME}</p>
-          <h3>{person.name}</h3>
-          <p>{person.position}</p>
+          <div className="card-org">
+            <img src="/logo.png" alt="" />
+            <span>
+              <b>{ORG_NAME}</b>
+              {ORG_PLACE}
+            </span>
+          </div>
+          <div>
+            <h3>{person.name}</h3>
+            <p>{person.position}</p>
+          </div>
+          <p className="card-note">{CARD_NOTE}</p>
         </div>
         <div className="qr" role="img" aria-label={`QR code for ${person.name}`} dangerouslySetInnerHTML={{ __html: qr }} />
       </div>
@@ -84,7 +95,7 @@ export function TempPin({ pin }: { pin: string }) {
     <div className="no-print temp-pin-box">
       <p className="label">Temporary PIN</p>
       <strong data-testid="temp-pin">{pin}</strong>
-      <p className="hint">Shown once. Tell it to the employee privately.</p>
+      <p className="hint">Tell it to the employee privately. It stays on the People list until they choose their own.</p>
     </div>
   )
 }

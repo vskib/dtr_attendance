@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import type { Person, PersonType } from '../core/db'
 import { SelectionBar, type BatchPerson } from './BatchPrint'
-import { LockKeyhole, Plus, CalendarDays, IdCard, KeyRound, LockOpen, ShieldCheck, Users, ChevronDown, Pencil, Trash } from './icons'
+import { LockKeyhole, Plus, CalendarDays, IdCard, KeyRound, LockOpen, ShieldCheck, Users, ChevronDown, Pencil, Trash, EyeOff } from './icons'
 import { TYPES, typeColor, typeLabel } from './types'
 
-export type Row = { person: Person; locked: boolean }
+export type Row = { person: Person; locked: boolean; tempPin?: string }
 export type Dialog =
   | { kind: 'newCard' | 'resetPin' | 'unlock' | 'remove'; person: Person }
   | { kind: 'batch'; people: BatchPerson[] }
@@ -28,9 +28,12 @@ export function PeopleList(props: {
   onToggle: (personId: string) => void
   onAdd: () => void
   onEdit: (person: Person) => void
+  showPins: boolean
+  onShowPins: (show: boolean) => void
+  onHidePin: (personId: string) => void
   onDialog: (dialog: Dialog) => void
 }) {
-  const { rows, loadFailed, query, onQuery, selected, onSelect, onToggle, onAdd, onEdit, onDialog } = props
+  const { rows, loadFailed, query, onQuery, selected, onSelect, onToggle, onAdd, onEdit, onDialog, showPins, onShowPins, onHidePin } = props
   const [open, setOpen] = useState<string | null>(null) // whose actions are showing
   const q = query.trim().toLowerCase()
   const [category, setCategory] = useState<PersonType | 'all'>('all')
@@ -66,6 +69,10 @@ export function PeopleList(props: {
           </button>
         ))}
       </div>
+      <label className="show-pins">
+        <input type="checkbox" checked={showPins} onChange={(e) => onShowPins(e.target.checked)} />
+        Show temporary PINs
+      </label>
       {loadFailed && (
         <p role="alert" className="field-error">
           Something went wrong. Please reload the page.
@@ -86,7 +93,7 @@ export function PeopleList(props: {
         <section key={group.value}>
           <h2 className="group-title">{group.label}</h2>
           <ul className="people">
-        {group.members.map(({ person, locked }) => (
+        {group.members.map(({ person, locked, tempPin }) => (
           <li key={person.id}>
             <label className="pick">
               <input type="checkbox" aria-label={`Select ${person.name}`} checked={selected.has(person.id)} onChange={() => onToggle(person.id)} />
@@ -103,6 +110,7 @@ export function PeopleList(props: {
                 )}
               </h3>
               <p>{person.position}</p>
+              {showPins && tempPin && <p className="temp">Temporary PIN: <strong>{tempPin}</strong></p>}
             </div>
             <span className="type" style={{ color: typeColor(person.personType), background: `${typeColor(person.personType)}18` }}>{typeLabel(person.personType)}</span>
             <button type="button" className="btn" aria-label={`Manage ${person.name}`} aria-expanded={open === person.id} onClick={() => setOpen(open === person.id ? null : person.id)}>
@@ -136,6 +144,12 @@ export function PeopleList(props: {
                 <button type="button" className="btn" onClick={() => onDialog({ kind: 'unlock', person })}>
                   <LockOpen />
                   Unlock
+                </button>
+              )}
+              {tempPin && (
+                <button type="button" className="btn" onClick={() => onHidePin(person.id)}>
+                  <EyeOff />
+                  Hide PIN
                 </button>
               )}
               <button type="button" className="btn danger" onClick={() => onDialog({ kind: 'remove', person })}>

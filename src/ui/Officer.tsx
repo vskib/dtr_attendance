@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import type { Actor } from '../core/actor'
 import type { AppDb } from '../core/db'
-import { listPeople, removePerson, reissueCard, reissueCards, resetPin, unlock } from '../core/people'
+import { hideTempPin, listPeople, removePerson, reissueCard, reissueCards, resetPin, unlock } from '../core/people'
 import { AddPerson } from './AddPerson'
 import { Approvals } from './Approvals'
 import { Attendance } from './Attendance'
@@ -56,6 +56,7 @@ export function Officer(props: {
   const isOfficer = !actor || actor.roles.includes('officer')
   const tabs = TABS.filter((t) => (actor ? !t.role || actor.roles.includes(t.role) : t.kind !== 'officers'))
   const [rows, setRows] = useState<Row[] | null>(null)
+  const [showPins, setShowPins] = useState(true)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [screen, setScreen] = useState<Screen>(isOfficer ? { kind: 'list' } : { kind: 'attendance' })
@@ -111,6 +112,7 @@ export function Officer(props: {
   const refresh = useCallback(async () => {
     try {
       setRows(await listPeople(db))
+      setShowPins((await db.meta.get('showTempPins'))?.value !== false)
       setLoadFailed(false)
     } catch {
       setLoadFailed(true)
@@ -235,6 +237,9 @@ export function Officer(props: {
         onToggle={toggle}
         onAdd={() => setScreen({ kind: 'add' })}
         onEdit={(person) => setScreen({ kind: 'edit', person })}
+        showPins={showPins}
+        onShowPins={(show) => void db.meta.put({ key: 'showTempPins', value: show }).then(refresh)}
+        onHidePin={(id) => void hideTempPin(db, id).then(refresh)}
         onDialog={openDialog}
       />
     )

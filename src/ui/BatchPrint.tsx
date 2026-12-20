@@ -4,7 +4,7 @@ import { IdCard, makeQr, PrintButton } from './CardPrint'
 import { Modal } from './Dialogs'
 import type { IssuedCard } from './types'
 
-const PER_PAGE = 10 // 2 columns by 5 rows on A4
+const PER_PAGE = 8 // 2 columns by 4 rows fits Short (Letter), A4 and Long paper
 
 /** The reason dialog's text for a batch of n people. */
 export const batchNote = (n: number) =>
@@ -101,7 +101,7 @@ function FinishDialog({ count, onBack, onFinish }: { count: number; onBack: () =
   )
 }
 
-/** The new cards of a batch, 10 to an A4 page. */
+/** The new cards of a batch, 8 to a page. */
 export function BatchPrint({ cards, onDone }: { cards: IssuedCard[]; onDone: () => void }) {
   const [qrs, setQrs] = useState<string[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -128,8 +128,6 @@ export function BatchPrint({ cards, onDone }: { cards: IssuedCard[]; onDone: () 
   const pages = Array.from({ length: Math.ceil(items.length / PER_PAGE) }, (_, i) => items.slice(i * PER_PAGE, (i + 1) * PER_PAGE))
   return (
     <section className="panel admin">
-      {/* Only while this screen is open. It comes after app.css, so it replaces the single-card page size. */}
-      <style>{'@media print { @page { size: A4 portrait; margin: 0; } }'}</style>
       <div className="toolbar no-print">
         <div>
           <h1 tabIndex={-1} className="page-title">Cards ready</h1>
@@ -149,7 +147,7 @@ export function BatchPrint({ cards, onDone }: { cards: IssuedCard[]; onDone: () 
       ) : (
         <>
           <p className="batch-warning no-print">Old cards no longer work. Check the printed cards before you press Done.</p>
-          <p className="hint no-print">Use A4 paper, not Letter. Print at 100% scale.</p>
+          <p className="hint no-print">Short (Letter), A4 or Long paper. Print at 100% scale. 8 cards per sheet.</p>
           <div className="sheets">
             {pages.map((page) => (
               <div key={page[0].person.id} className="sheet" data-testid="sheet">

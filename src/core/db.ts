@@ -8,6 +8,7 @@ export interface Person { id: string; name: string; position: string; personType
 export interface Card { id: string; personId: string; tokenHash: string; issuedAtUtc: string; revokedAtUtc: string | null }
 export interface Credential {
   personId: string
+  tempPin?: string // only while temporary, so the officer can read it out again; gone once changed
   salt: string // hex
   hash: string // hex
   iterations: number
