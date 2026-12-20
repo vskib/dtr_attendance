@@ -52,7 +52,7 @@ begin
   return new;
 end $$;
 
--- Security definer: deleting an account runs this as Supabase's login service, which has no rights on these tables.
+-- Security definer: before Postgres 18, deleting an account runs this as Supabase's login service, which has no rights here.
 create or replace function public.staff_roles_record() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -147,6 +147,9 @@ begin
   if set_officer.active then
     if coalesce(pg_catalog.btrim(set_officer.full_name), '') = '' then
       raise exception 'Enter the full name of the officer.';
+    end if;
+    if pg_catalog.length(pg_catalog.btrim(set_officer.full_name)) > 100 then
+      raise exception 'The full name can have up to 100 letters.';
     end if;
     insert into public.staff_roles (user_id, role, active, full_name)
     values (target, 'officer', true, pg_catalog.btrim(set_officer.full_name))

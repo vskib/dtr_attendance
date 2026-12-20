@@ -141,6 +141,7 @@ test('clear errors for an unknown email, a missing name, a missing choice and a 
   await expect(db.as(captain, SET, [null, 'X', true])).rejects.toThrow(/No account uses that email/)
   await expect(db.as(captain, SET, ['stranger@example.com', '  ', true])).rejects.toThrow(/Enter the full name/)
   await expect(db.as(captain, SET, ['stranger@example.com', null, true])).rejects.toThrow(/Enter the full name/)
+  await expect(db.as(captain, SET, ['stranger@example.com', 'x'.repeat(101), true])).rejects.toThrow(/100 letters/)
   await expect(db.as(captain, SET, ['clerk@example.com', 'Ben Clerk', null])).rejects.toThrow(/Choose whether to add or remove/)
   await expect(db.as(captain, SET, ['stranger@example.com', 'X', false])).rejects.toThrow(/is not an officer/)
   expect(await roles(clerk)).toHaveLength(1)
