@@ -37,7 +37,7 @@ function drawCopy(doc: jsPDF, d: Dtr, x: number) {
       body.push([{ content: String(day) }, '', '', '', '', '', ''])
       continue
     }
-    const dayText = `${day}${r.missingScan ? '*' : ''}${r.offSchedule ? '†' : ''}`
+    const dayText = `${day}${r.missingScan ? '*' : ''}${r.offSchedule ? '#' : ''}`
     const [h, m] = hm(r.undertimeMin)
     const slots = (['am_in', 'am_out', 'pm_in', 'pm_out'] as const).map((s) => r.times[s] ?? '')
     if (r.word && slots.every((t) => !t)) {
@@ -88,8 +88,11 @@ function drawCopy(doc: jsPDF, d: Dtr, x: number) {
   y += 7
   const notes: string[] = []
   if (d.rows.some((r) => r.missingScan)) notes.push('* A scan is missing. Undertime may be incomplete.')
-  if (d.rows.some((r) => r.offSchedule)) notes.push('† Not on regular schedule.')
+  if (d.rows.some((r) => r.offSchedule)) notes.push('# Not on regular schedule.')
   if (d.rows.some((r) => Object.values(r.times).some((t) => t.endsWith(' M')))) notes.push('M Entered by hand.')
+  // a special day with all four times has no free cell for its word
+  const named = d.rows.filter((r) => r.word && Object.values(r.times).filter(Boolean).length === 4)
+  if (named.length > 0) notes.push(named.map((r) => `${r.day}: ${r.word}`).join(', '))
   doc.setFontSize(5.5).text(notes, x + 2, y)
 }
 

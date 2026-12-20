@@ -113,7 +113,7 @@ export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
             <tbody>
               {preview.rows.map((r) => (
                 <tr key={r.day}>
-                  <td>{r.day}{r.missingScan ? '*' : ''}{r.offSchedule ? '†' : ''}</td>
+                  <td>{r.day}{r.missingScan ? '*' : ''}{r.offSchedule ? '#' : ''}</td>
                   {SLOT_LIST.map((s) => <td key={s}>{r.times[s] ?? ''}</td>)}
                   <td>{undertime(r.undertimeMin)}</td>
                   <td>{r.word}</td>
@@ -125,7 +125,7 @@ export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
             </tfoot>
           </table>
           {preview.rows.some((r) => r.missingScan) && <p className="hint">* A scan is missing. Undertime may be incomplete.</p>}
-          {preview.rows.some((r) => r.offSchedule) && <p className="hint">† Not on regular schedule.</p>}
+          {preview.rows.some((r) => r.offSchedule) && <p className="hint"># Not on regular schedule.</p>}
         </div>
       )}
     </section>
