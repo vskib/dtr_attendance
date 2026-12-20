@@ -4,6 +4,7 @@ import { openDb } from '../core/db'
 import { Header } from './Header'
 import type { Block } from './Officer'
 import { OfficerGate } from './OfficerGate'
+import { PullToRefresh } from './PullToRefresh'
 import { Station } from './Station'
 import './app.css'
 
@@ -35,6 +36,7 @@ export function App() {
   const { hash, refusals } = useRoute(block)
   return (
     <main>
+      <PullToRefresh block={block} />
       {hash === '#/officer' ? (
         <>
           <Header />

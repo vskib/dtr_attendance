@@ -233,6 +233,7 @@ export function Officer(props: {
 
   return (
     <div className="officer" ref={root}>
+      <div className="side no-print">
       <div className="subbar no-print">
         <strong>{actor ? actor.name : 'Officer'}</strong>
         <div className="actions">
@@ -255,6 +256,8 @@ export function Officer(props: {
           ))}
         </nav>
       )}
+      </div>
+      <div className="content">
       {notice}
       {refused && block && (
         <p role="alert" className="notice">
@@ -263,6 +266,7 @@ export function Officer(props: {
         </p>
       )}
       {content}
+      </div>
       {dialog?.kind === 'batch' && (
         <ReasonDialog
           title="Print cards"
