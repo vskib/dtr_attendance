@@ -47,4 +47,4 @@ Open **Officer > Backup**. Check that the last upload is recent, then save a bac
 3. **Officer > Backup > Restore from a backup file.**
 4. Hand out the new temporary PINs shown. The printed cards keep working.
 
-Anything recorded after the last backup file was saved is not in it. The server copy can be read in the Supabase dashboard, but the app cannot yet restore from it.
+Anything recorded after the last backup file was saved is not in it. On an empty device, officers can also restore from the server copy under Backup. This needs `supabase/migrations/0003_restore.sql` to have been run, and only has what a station has uploaded.

@@ -9,9 +9,10 @@ const hours = (min: number) => `${Math.floor(min / 60)}:${String(min % 60).padSt
 
 const HEADINGS = ['Name', 'Type', 'Days present', 'Hours worked', 'Days late', 'Late (min)', 'Left early (min)', 'Undertime (min)', 'Absences', 'Overtime', 'Vacation', 'Sick', 'Emergency', 'Other leave', 'Official business', 'Holidays worked']
 
-const cells = (t: Totals): (string | number)[] => [
-  t.person.name, TYPES.find((x) => x.value === t.person.personType)?.label ?? '', t.daysPresent, hours(t.workedMin), t.lateDays, t.lateMin, t.earlyMin,
-  t.undertimeMin, t.absences, hours(t.overtimeMin), t.leave.vacation ?? 0, t.leave.sick ?? 0, t.leave.emergency ?? 0, t.leave.leave ?? 0, t.officialDays, t.holidaysWorked,
+// time is h:mm on screen; decimal hours in the file, which a spreadsheet can add up
+const cells = (t: Totals, time: (min: number) => string | number = hours): (string | number)[] => [
+  t.person.name, TYPES.find((x) => x.value === t.person.personType)?.label ?? '', t.daysPresent, time(t.workedMin), t.lateDays, t.lateMin, t.earlyMin,
+  t.undertimeMin, t.absences, time(t.overtimeMin), t.leave.vacation ?? 0, t.leave.sick ?? 0, t.leave.emergency ?? 0, t.leave.leave ?? 0, t.officialDays, t.holidaysWorked,
 ]
 
 /** Monthly totals with a CSV file, and the printable attendance register. */
@@ -50,7 +51,7 @@ export function Reports({ db }: { db: AppDb }) {
   }, [db, date, week])
 
   function download() {
-    const url = URL.createObjectURL(new Blob([toCsv([HEADINGS, ...(totals ?? []).map(cells)])], { type: 'text/csv;charset=utf-8' }))
+    const url = URL.createObjectURL(new Blob([toCsv([HEADINGS, ...(totals ?? []).map((t) => cells(t, (min) => Math.round(min / 0.6) / 100))])], { type: 'text/csv;charset=utf-8' }))
     const link = document.createElement('a')
     link.href = url
     link.download = `tala-banga-totals-${month}.csv`

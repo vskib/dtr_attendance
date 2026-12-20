@@ -18,5 +18,5 @@ Everything here compiles and builds. The app code for these phases has not been 
 
 - The signed-in person is held by the app and written into the audit log.
 - A restored device continues the same attendance chain on the server. If the old device is still used, the server keeps both copies and does not warn you, so retire the old one.
-- The app cannot restore from the server copy, only from a backup file.
+- Restoring from the server copy works on an empty device only, after `0003_restore.sql` is run.
 - The hall trial, storage-full, full-day and update checks are left to people, using the checklist.
