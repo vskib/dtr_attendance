@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { AppDb, Person, PersonType } from '../core/db'
 import { monthDtr, type Dtr } from '../core/dtr'
+import { approveDtr, dtrStatus, type DtrStatus } from '../core/dtrApproval'
 import { getDtrTypes, logDtrPrinted, setDtrTypes } from '../core/dtrSettings'
 import { byName, listPeople } from '../core/people'
+import { getActor } from '../core/actor'
 import { toLocalDate } from '../core/time'
 import { SLOT_TEXT, TYPES } from './types'
 import { useAction } from './useAction'
@@ -12,15 +14,24 @@ const undertime = (min: number) => (min > 0 ? `${Math.floor(min / 60)} h ${min %
 const fileName = (month: string, p?: Person) => `DTR-${month}${p ? `-${p.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')}` : ''}.pdf`
 
 /** Pick a month and people, look at their DTR, and make the Form 48 PDF. */
+const STATUS_TEXT: Record<DtrStatus['kind'], string> = {
+  approved: 'Approved',
+  changed: 'Changed after approval. It needs to be approved again.',
+  waiting: 'Corrections are waiting for approval.',
+  none: 'Not approved yet.',
+}
+
 export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) => void }) {
   const [month, setMonth] = useState(() => toLocalDate(new Date()).slice(0, 7))
   const [types, setTypes] = useState<PersonType[] | null>(null)
   const [people, setPeople] = useState<Person[] | null>(null)
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   const [preview, setPreview] = useState<Dtr | null>(null)
+  const [status, setStatus] = useState<DtrStatus | null>(null)
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
   const { run, busy, error } = useAction(onBusy)
+  const canApprove = getActor()?.roles.includes('approver') ?? true // true in test mode
   const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month)
 
   useEffect(() => {
@@ -51,7 +62,23 @@ export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
     if (!next.delete(id)) next.add(id)
     setTicked(next)
   }
-  const open = (p: Person) => run(async () => setPreview(await monthDtr(db, p.id, month, new Date())))
+  const show = async (personId: string) => {
+    const dtr = await monthDtr(db, personId, month, new Date())
+    setStatus(await dtrStatus(db, dtr))
+    setPreview(dtr)
+  }
+  const open = (p: Person) => run(() => show(p.id))
+
+  const approve = () =>
+    run(async () => {
+      setMessage('')
+      for (const p of chosen) {
+        const problem = await approveDtr(db, p.id, month, new Date())
+        if (problem) return setMessage(`${p.name}: ${problem}`)
+      }
+      setMessage(`Approved: ${chosen.length}.`)
+      if (preview) await show(preview.person.id)
+    })
 
   const makePdf = () =>
     run(async () => {
@@ -59,8 +86,13 @@ export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
       if (month >= toLocalDate(now).slice(0, 7)) return setMessage('This month is not over yet. Print it again later.')
       setMessage('')
       const dtrs = await Promise.all(chosen.map((p) => monthDtr(db, p.id, month, now)))
+      const signed = new Map<string, { name: string; date: string }>()
+      for (const d of dtrs) {
+        const s = await dtrStatus(db, d)
+        if (s.kind === 'approved') signed.set(d.person.id, { name: s.byName, date: toLocalDate(new Date(s.atUtc)) })
+      }
       const { buildDtrPdf } = await import('./dtrPdf')
-      buildDtrPdf(dtrs).save(fileName(month, chosen.length === 1 ? chosen[0] : undefined)) // nothing is logged if this throws
+      buildDtrPdf(dtrs, signed).save(fileName(month, chosen.length === 1 ? chosen[0] : undefined)) // nothing is logged if this throws
       await logDtrPrinted(db, chosen.map((p) => p.id), month, now)
     })
 
@@ -94,6 +126,11 @@ export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
         <button type="button" className="btn primary" disabled={!validMonth || busy || chosen.length === 0} onClick={() => void makePdf()}>
           Make PDF ({chosen.length})
         </button>
+        {canApprove && (
+          <button type="button" className="btn" disabled={!validMonth || busy || chosen.length === 0} onClick={() => void approve()}>
+            Approve ({chosen.length})
+          </button>
+        )}
       </div>
       {message && <p role="alert" className="notice">{message}</p>}
       {error && <p role="alert" className="field-error">{error}</p>}
@@ -101,6 +138,7 @@ export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
         <div className="dtr-preview">
           <h2 className="group-title">{preview.person.name}: {preview.month}</h2>
           <p className="hint">Official hours: {preview.hours}</p>
+          {status && <p className="hint">{STATUS_TEXT[status.kind]}</p>}
           <table>
             <thead>
               <tr>

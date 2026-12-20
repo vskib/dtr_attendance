@@ -18,7 +18,9 @@ function fit(doc: jsPDF, text: string, x: number, y: number, width: number, size
 
 const hm = (min: number): [string, string] => (min > 0 ? [String(Math.floor(min / 60)), String(min % 60)] : ['', ''])
 
-function drawCopy(doc: jsPDF, d: Dtr, x: number) {
+export interface Signed { name: string; date: string }
+
+function drawCopy(doc: jsPDF, d: Dtr, x: number, signed: Signed | undefined) {
   doc.setTextColor(0)
   doc.setFont('helvetica', 'normal').setFontSize(7)
   doc.text('Civil Service Form No. 48', x, 10)
@@ -79,10 +81,12 @@ function drawCopy(doc: jsPDF, d: Dtr, x: number) {
   y += 9
   doc.setFontSize(6.5).text('VERIFIED as to the prescribed office hours:', x + 2, y)
   y += 9
+  if (signed) fit(doc, signed.name, x, y - 1.2, W - 30, 8, true)
   doc.line(x + 15, y, x + W - 15, y)
   fit(doc, 'In Charge', x, y + 3, W, 6.5)
   y += 9
   doc.setFontSize(6.5).text('Date approved:', x + 2, y)
+  if (signed) doc.text(signed.date, x + 26, y)
   doc.line(x + 24, y + 0.5, x + W - 15, y + 0.5)
 
   y += 7
@@ -97,11 +101,12 @@ function drawCopy(doc: jsPDF, d: Dtr, x: number) {
 }
 
 /** One A4 page per person, with two identical copies side by side. Draws the rows it is given and computes nothing. */
-export function buildDtrPdf(dtrs: Dtr[]): jsPDF {
+/** `signed` holds, per person ID, who approved exactly these rows. */
+export function buildDtrPdf(dtrs: Dtr[], signed: ReadonlyMap<string, Signed> = new Map()): jsPDF {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' })
   dtrs.forEach((d, i) => {
     if (i > 0) doc.addPage()
-    LEFT.forEach((x) => drawCopy(doc, d, x))
+    LEFT.forEach((x) => drawCopy(doc, d, x, signed.get(d.person.id)))
   })
   return doc
 }
