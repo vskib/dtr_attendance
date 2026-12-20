@@ -5,6 +5,7 @@ import { dateWithDay, formatLocalTime } from '../core/time'
 import { ReasonDialog } from './Dialogs'
 import { SLOT_TEXT } from './types'
 import { useAction } from './useAction'
+import { ClipboardCheck } from './icons'
 
 const time = (atUtc: string | null) => (atUtc ? formatLocalTime(new Date(atUtc)) : 'none')
 
@@ -18,7 +19,7 @@ export function Approvals({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
 
   return (
     <section className="panel admin">
-      <h1 tabIndex={-1} className="page-title">Approvals</h1>
+      <h1 tabIndex={-1} className="page-title"><ClipboardCheck size={30} />Approvals</h1>
       {rows?.length === 0 && <p className="empty">Nothing is waiting.</p>}
       <ul className="day-list">
         {rows?.map((r) => (

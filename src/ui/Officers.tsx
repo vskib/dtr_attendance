@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { listOfficers, setOfficer, type Officer } from '../cloud/supabase'
+import { UserCog } from './icons'
 
 /** The approver gives or removes the officer role. Accounts themselves are made in the Supabase dashboard. */
 export function Officers() {
@@ -33,7 +34,7 @@ export function Officers() {
 
   return (
     <section className="panel admin">
-      <h1 tabIndex={-1} className="page-title">Officers</h1>
+      <h1 tabIndex={-1} className="page-title"><UserCog size={30} />Officers</h1>
       <p className="hint">This needs internet. Make the account in Supabase first, then add its email here.</p>
       <ul className="day-list">
         {officers?.map((o) => (

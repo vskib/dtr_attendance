@@ -1,6 +1,6 @@
 import type { Person } from '../core/db'
 import { SelectionBar, type BatchPerson } from './BatchPrint'
-import { LockKeyhole, Plus } from './icons'
+import { LockKeyhole, Plus, CalendarDays, IdCard, KeyRound, LockOpen, ShieldCheck, Users } from './icons'
 import { typeLabel } from './types'
 
 export type Row = { person: Person; locked: boolean }
@@ -30,9 +30,10 @@ export function PeopleList(props: {
   return (
     <section className="panel admin">
       <div className="toolbar">
-        <h1 tabIndex={-1} className="page-title">People</h1>
+        <h1 tabIndex={-1} className="page-title"><Users size={30} />People</h1>
         <div className="actions">
           <button type="button" className="btn" onClick={() => onDialog({ kind: 'check' })}>
+            <ShieldCheck />
             Check records
           </button>
           <button type="button" className="btn primary" onClick={onAdd}>
@@ -88,16 +89,20 @@ export function PeopleList(props: {
                 aria-label={`Schedule for ${person.name}`}
                 onClick={() => onDialog({ kind: 'schedule', people: [{ person, hidden: false }], fromSelection: false })}
               >
+                <CalendarDays />
                 Schedule
               </button>
               <button type="button" className="btn" onClick={() => onDialog({ kind: 'newCard', person })}>
+                <IdCard />
                 New card
               </button>
               <button type="button" className="btn" onClick={() => onDialog({ kind: 'resetPin', person })}>
+                <KeyRound />
                 Reset PIN
               </button>
               {locked && (
                 <button type="button" className="btn" onClick={() => onDialog({ kind: 'unlock', person })}>
+                  <LockOpen />
                   Unlock
                 </button>
               )}

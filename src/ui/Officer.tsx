@@ -11,7 +11,7 @@ import { CardPrint, TempPin } from './CardPrint'
 import { DtrScreen } from './DtrScreen'
 import { Officers } from './Officers'
 import { CheckDialog, ReasonDialog } from './Dialogs'
-import { TriangleAlert } from './icons'
+import { TriangleAlert, ArrowLeft, CalendarCheck, ClipboardCheck, DatabaseBackup, FileText, LogOut, UserCog, Users } from './icons'
 import { PeopleList, type Dialog, type Row } from './PeopleList'
 import { ScheduleDialog } from './ScheduleDialog'
 import type { Screen } from './types'
@@ -28,12 +28,12 @@ const REASON_TEXT = {
 const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', busy: 'Please wait until this is saved.' }
 
 const TABS = [
-  { kind: 'list', label: 'People', role: 'officer' },
-  { kind: 'attendance', label: 'Attendance', role: null },
-  { kind: 'dtr', label: 'DTR', role: null },
-  { kind: 'approvals', label: 'Approvals', role: 'approver' },
-  { kind: 'officers', label: 'Officers', role: 'approver' },
-  { kind: 'backup', label: 'Backup', role: 'officer' },
+  { kind: 'list', label: 'People', role: 'officer', Icon: Users },
+  { kind: 'attendance', label: 'Attendance', role: null, Icon: CalendarCheck },
+  { kind: 'dtr', label: 'DTR', role: null, Icon: FileText },
+  { kind: 'approvals', label: 'Approvals', role: 'approver', Icon: ClipboardCheck },
+  { kind: 'officers', label: 'Officers', role: 'approver', Icon: UserCog },
+  { kind: 'backup', label: 'Backup', role: 'officer', Icon: DatabaseBackup },
 ] as const
 
 function Done({ onDone }: { onDone: () => void }) {
@@ -239,18 +239,21 @@ export function Officer(props: {
         <div className="actions">
           {actor && !block && (
             <button type="button" className="btn link" onClick={onSignOut}>
+              <LogOut />
               Sign out
             </button>
           )}
           <a href="#/" className="btn link">
+            <ArrowLeft />
             Back to station
           </a>
         </div>
       </div>
       {!secret && tabs.some((t) => t.kind === screen.kind) && (
         <nav className="tabs" aria-label="Officer screens">
-          {tabs.map(({ kind, label }) => (
+          {tabs.map(({ kind, label, Icon }) => (
             <button key={kind} type="button" className="btn" aria-current={screen.kind === kind ? 'page' : undefined} onClick={() => { setScreen({ kind }); void refresh() }}>
+              <Icon />
               {label}
             </button>
           ))}

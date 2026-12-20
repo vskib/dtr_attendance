@@ -8,6 +8,7 @@ import { getActor } from '../core/actor'
 import { toLocalDate } from '../core/time'
 import { SLOT_TEXT, TYPES } from './types'
 import { useAction } from './useAction'
+import { ClipboardCheck, FileDown, FileText } from './icons'
 
 const SLOT_LIST = ['am_in', 'am_out', 'pm_in', 'pm_out'] as const
 const undertime = (min: number) => (min > 0 ? `${Math.floor(min / 60)} h ${min % 60} min` : '')
@@ -98,7 +99,7 @@ export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
 
   return (
     <section className="panel admin">
-      <h1 tabIndex={-1} className="page-title">DTR</h1>
+      <h1 tabIndex={-1} className="page-title"><FileText size={30} />DTR</h1>
       <label className="dtr-month">
         Month <input type="month" value={month} min="2000-01" max="2099-12" onChange={(e) => setMonth(e.target.value)} />
       </label>
@@ -124,10 +125,12 @@ export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
       </ul>
       <div className="actions">
         <button type="button" className="btn primary" disabled={!validMonth || busy || chosen.length === 0} onClick={() => void makePdf()}>
+          <FileDown />
           Make PDF ({chosen.length})
         </button>
         {canApprove && (
           <button type="button" className="btn" disabled={!validMonth || busy || chosen.length === 0} onClick={() => void approve()}>
+            <ClipboardCheck />
             Approve ({chosen.length})
           </button>
         )}

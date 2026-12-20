@@ -1,6 +1,7 @@
 import {
   Camera as LCamera, Eye as LEye, EyeOff as LEyeOff, Check as LCheck, CircleCheck as LCircleCheck, Delete as LDelete, Landmark as LLandmark,
   LockKeyhole as LLockKeyhole, Plus as LPlus, Printer as LPrinter, QrCode as LQrCode, TriangleAlert as LTriangleAlert,
+  Users as LUsers, CalendarCheck as LCalendarCheck, CalendarDays as LCalendarDays, FileText as LFileText, FileDown as LFileDown, ClipboardCheck as LClipboardCheck, UserCog as LUserCog, DatabaseBackup as LDatabaseBackup, LogIn as LLogIn, LogOut as LLogOut, ArrowLeft as LArrowLeft, IdCard as LIdCard, KeyRound as LKeyRound, LockKeyholeOpen as LLockOpen, ShieldCheck as LShieldCheck, Download as LDownload, Upload as LUpload,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -22,3 +23,20 @@ export const EyeOff = sized(LEyeOff, 22)
 export const Camera = sized(LCamera, 26)
 export const Delete = sized(LDelete, 22)
 export const QrCode = sized(LQrCode, 24)
+export const Users = sized(LUsers, 20)
+export const CalendarCheck = sized(LCalendarCheck, 20)
+export const CalendarDays = sized(LCalendarDays, 20)
+export const FileText = sized(LFileText, 20)
+export const FileDown = sized(LFileDown, 20)
+export const ClipboardCheck = sized(LClipboardCheck, 20)
+export const UserCog = sized(LUserCog, 20)
+export const DatabaseBackup = sized(LDatabaseBackup, 20)
+export const LogIn = sized(LLogIn, 20)
+export const LogOut = sized(LLogOut, 20)
+export const ArrowLeft = sized(LArrowLeft, 20)
+export const IdCard = sized(LIdCard, 20)
+export const KeyRound = sized(LKeyRound, 20)
+export const LockOpen = sized(LLockOpen, 20)
+export const ShieldCheck = sized(LShieldCheck, 20)
+export const Download = sized(LDownload, 20)
+export const Upload = sized(LUpload, 20)

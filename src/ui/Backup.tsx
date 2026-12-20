@@ -8,6 +8,7 @@ import { syncState, type SyncState } from '../core/sync'
 import { formatLocalTime, toLocalDate } from '../core/time'
 import { PasswordField } from './PasswordField'
 import { useAction } from './useAction'
+import { DatabaseBackup, Download, Upload } from './icons'
 
 type Issued = { person: Person; tempPin: string }[]
 
@@ -109,7 +110,7 @@ export function Backup({ db, onBusy, onSecret }: { db: AppDb; onBusy: (busy: boo
 
   return (
     <section className="panel admin">
-      <h1 tabIndex={-1} className="page-title">Backup</h1>
+      <h1 tabIndex={-1} className="page-title"><DatabaseBackup size={30} />Backup</h1>
 
       <h2 className="group-title">Copy on the server</h2>
       {!CLOUD && <p className="hint">No Supabase project is set up, so there is no server copy.</p>}
@@ -122,6 +123,7 @@ export function Backup({ db, onBusy, onSecret }: { db: AppDb; onBusy: (busy: boo
           {state.error && <p role="alert" className="field-error">{state.error}</p>}
           <div className="actions">
             <button type="button" className="btn primary" disabled={busy} onClick={() => void run(async () => { await syncNow(db); await load() })}>
+              <Upload />
               Upload now
             </button>
             <button type="button" className="btn" disabled={busy} onClick={() => void turnOff()}>Stop uploading</button>
@@ -137,7 +139,7 @@ export function Backup({ db, onBusy, onSecret }: { db: AppDb; onBusy: (busy: boo
           </label>
           <PasswordField label="Station password" autoComplete="off" value={password} onChange={setPassword} />
           <div className="actions">
-            <button type="submit" className="btn primary" disabled={busy || !email || !password}>Start uploading</button>
+            <button type="submit" className="btn primary" disabled={busy || !email || !password}><Upload />Start uploading</button>
           </div>
         </form>
       )}
@@ -145,7 +147,7 @@ export function Backup({ db, onBusy, onSecret }: { db: AppDb; onBusy: (busy: boo
       <h2 className="group-title">Backup file</h2>
       <p className="hint">The file has names, attendance and card codes, but no PINs. Keep it somewhere safe.</p>
       <div className="actions">
-        <button type="button" className="btn" disabled={busy} onClick={() => void download()}>Save backup file</button>
+        <button type="button" className="btn" disabled={busy} onClick={() => void download()}><Download />Save backup file</button>
       </div>
       {empty && (
         <label>

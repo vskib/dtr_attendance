@@ -4,7 +4,7 @@ import { authServer } from '../cloud/supabase'
 import { setActor, type Actor } from '../core/actor'
 import type { AppDb } from '../core/db'
 import { signIn, type SignInResult } from '../core/session'
-import { LockKeyhole } from './icons'
+import { LockKeyhole, ArrowLeft, LogIn } from './icons'
 import { Officer, type Block } from './Officer'
 import { PasswordField } from './PasswordField'
 
@@ -98,8 +98,8 @@ function SignIn({ db, onSignedIn }: { db: AppDb; onSignedIn: (actor: Actor) => v
         </label>
         <PasswordField label="Password" autoComplete="current-password" value={password} onChange={setPassword} />
         {problem && <p role="alert" className="field-error">{problem}</p>}
-        <button type="submit" className="btn primary" disabled={busy || !email || !password}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <a href="#/" className="btn link">Back to station</a>
+        <button type="submit" className="btn primary" disabled={busy || !email || !password}><LogIn />{busy ? 'Signing in…' : 'Sign in'}</button>
+        <a href="#/" className="btn link"><ArrowLeft />Back to station</a>
       </form>
     </section>
   )

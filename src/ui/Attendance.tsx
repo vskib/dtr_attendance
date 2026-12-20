@@ -8,6 +8,7 @@ import { dayLabels, dutyText } from './dayLabels'
 import { SpecialDayDialog } from './SpecialDayDialog'
 import { SLOT_TEXT } from './types'
 import { useDialog } from './useDialog'
+import { CalendarCheck } from './icons'
 
 type List = { date: string; now: Date; rows: DayRow[] } // now = when it was read
 type RowDialog = { kind: 'duty' | 'note' | 'times'; row: DayRow; date: string }
@@ -73,7 +74,7 @@ export function Attendance({ db, onBusy, canEdit }: { db: AppDb; onBusy: (busy: 
   return (
     <section className="panel admin">
       <div className="toolbar">
-        <h1 ref={title} tabIndex={-1} className="page-title">Attendance</h1>
+        <h1 ref={title} tabIndex={-1} className="page-title"><CalendarCheck size={30} />Attendance</h1>
         <div className="day-picker">
           <button type="button" className="btn" onClick={() => show(addDays(date, -1))}>
             Previous day
