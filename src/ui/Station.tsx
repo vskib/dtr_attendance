@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { clockIn, identifyCard, type ClockResult } from '../core/attendance'
 import type { AppDb, Person } from '../core/db'
 import { CameraScanner } from './CameraScanner'
-import { CardInHand } from './CardInHand'
 import { Header } from './Header'
 import { PinPad } from './PinPad'
 import { NO_CAMERA, NOT_RECORDED, noticeFor, StationNotice, wrongPinText, type Notice } from './StationNotice'
@@ -118,49 +117,50 @@ export function Station({ db }: { db: AppDb }) {
 
   const notice = screen.kind === 'notice' ? screen.notice : screen.kind === 'noCamera' ? NO_CAMERA : null
   return (
-    <>
-      <Header
-        tools={
-          (screen.kind === 'scan' || screen.kind === 'noCamera') && (
-            <a href="#/officer" className="btn link">
-              Officer
-            </a>
-          )
-        }
-      />
-      <section ref={panel} tabIndex={-1} className={notice ? 'panel station message' : 'panel station'}>
+    <section ref={panel} tabIndex={-1} className="lens">
+      <Header />
+      <div className="lens-stage">
+        {screen.kind === 'scan' && <CameraScanner active={visible} onToken={onToken} onFail={onCameraFail} />}
+        {screen.kind === 'pin' && (
+          <div className="pin-card">
+            <PinPad
+              title={TITLES[screen.step.at]}
+              name={screen.person.name}
+              error={screen.error}
+              onSubmit={(pin) => submitPin(screen, pin)}
+              onCancel={scanAgain}
+            />
+          </div>
+        )}
+      </div>
+      {/* Hidden, not removed, on the PIN screen: the status region below must stay in the page. */}
+      <div className={screen.kind === 'pin' ? 'dock away' : notice ? `dock result ${notice.icon === 'check' ? 'good' : 'bad'}` : 'dock'}>
         {screen.kind === 'scan' && (
           <>
-            <div className="instructions">
-              <CardInHand />
-              <h1 tabIndex={-1}>
-                Hold your card <br />
-                to the camera
-              </h1>
+            <div>
+              <h1 tabIndex={-1}>Hold your card to the camera</h1>
               <p>Fit the QR code inside the square.</p>
             </div>
-            <CameraScanner active={visible} onToken={onToken} onFail={onCameraFail} />
+            <a href="#/officer" className="btn officer-link">
+              Officer
+            </a>
           </>
-        )}
-        {screen.kind === 'pin' && (
-          <PinPad
-            title={TITLES[screen.step.at]}
-            name={screen.person.name}
-            error={screen.error}
-            onSubmit={(pin) => submitPin(screen, pin)}
-            onCancel={scanAgain}
-          />
         )}
         {/* Always in the page, so screen readers announce each message put into it. */}
         <div role="status" className="notice-text">
           {notice && <StationNotice notice={notice} />}
         </div>
         {screen.kind === 'noCamera' && (
-          <button ref={tryAgain} type="button" className="btn primary" onClick={scanAgain}>
-            Try again
-          </button>
+          <>
+            <button ref={tryAgain} type="button" className="btn primary" onClick={scanAgain}>
+              Try again
+            </button>
+            <a href="#/officer" className="btn officer-link">
+              Officer
+            </a>
+          </>
         )}
-      </section>
-    </>
+      </div>
+    </section>
   )
 }

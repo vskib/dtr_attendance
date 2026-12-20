@@ -73,6 +73,12 @@ export function Reports({ db }: { db: AppDb }) {
         {totals?.length === 0 && <p className="empty">Nothing for this month.</p>}
         {totals && totals.length > 0 && (
           <>
+            <div className="tiles">
+              <p>Days present<strong>{totals.reduce((n, t) => n + t.daysPresent, 0)}</strong></p>
+              <p>Hours worked<strong>{hours(totals.reduce((n, t) => n + t.workedMin, 0))}</strong></p>
+              <p>Days late<strong>{totals.reduce((n, t) => n + t.lateDays, 0)}</strong></p>
+              <p>Absences<strong>{totals.reduce((n, t) => n + t.absences, 0)}</strong></p>
+            </div>
             <div className="wide-table">
               <table>
                 <thead>
