@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { formatLocalTime, toLocalDate } from '../core/time'
-import { Landmark } from './icons'
+import { Logo } from './icons'
 
 function useNow(): Date {
   const [now, setNow] = useState(() => new Date())
@@ -29,7 +29,7 @@ export function Header({ tools }: { tools?: ReactNode }) {
     <header>
       <div className="brand">
         <span>
-          <Landmark />
+          <Logo />
         </span>
         Barangay Attendance
       </div>

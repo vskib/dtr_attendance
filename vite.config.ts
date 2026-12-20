@@ -15,7 +15,7 @@ export default defineConfig({
       registerType: 'prompt',
       // the PDF chunk is a .js file, so it is precached with the rest; the limit leaves room for it (the default is 2 MiB)
       workbox: { globPatterns: ['**/*.{js,css,html,png,svg,woff2}'], maximumFileSizeToCacheInBytes: 3 * 1024 * 1024 },
-      includeAssets: ['icon-192.png', 'icon-512.png'],
+      includeAssets: ['icon-192.png', 'icon-512.png', 'logo.png'],
       manifest: {
         name: 'Barangay Attendance',
         short_name: 'Attendance',

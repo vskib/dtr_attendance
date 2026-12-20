@@ -475,6 +475,12 @@ main:has(.officer) > header { display: none; }
 .pull span { display: grid; }
 .pull .ready-to-go { color: var(--accent); }
 
+.brand span { width: 44px; }
+.brand img { width: 100%; height: auto; aspect-ratio: 1; }
+@media (max-width: 600px) {
+  .brand span { width: 34px; }
+}
+
 @media print {
   @page { size: 85.6mm 54mm; margin: 0; }
   html, body { height: auto; overflow: visible; background: #fff; }
