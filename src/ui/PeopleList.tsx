@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import type { Person } from '../core/db'
 import { SelectionBar, type BatchPerson } from './BatchPrint'
-import { LockKeyhole, Plus, CalendarDays, IdCard, KeyRound, LockOpen, ShieldCheck, Users, ChevronDown } from './icons'
+import { LockKeyhole, Plus, CalendarDays, IdCard, KeyRound, LockOpen, ShieldCheck, Users, ChevronDown, Pencil, Trash } from './icons'
 import { typeColor, typeLabel } from './types'
 
 export type Row = { person: Person; locked: boolean }
 export type Dialog =
-  | { kind: 'newCard' | 'resetPin' | 'unlock'; person: Person }
+  | { kind: 'newCard' | 'resetPin' | 'unlock' | 'remove'; person: Person }
   | { kind: 'batch'; people: BatchPerson[] }
   | { kind: 'schedule'; people: BatchPerson[]; fromSelection: boolean }
   | { kind: 'check' }
@@ -27,9 +27,10 @@ export function PeopleList(props: {
   onSelect: (selected: ReadonlySet<string>) => void
   onToggle: (personId: string) => void
   onAdd: () => void
+  onEdit: (person: Person) => void
   onDialog: (dialog: Dialog) => void
 }) {
-  const { rows, loadFailed, query, onQuery, selected, onSelect, onToggle, onAdd, onDialog } = props
+  const { rows, loadFailed, query, onQuery, selected, onSelect, onToggle, onAdd, onEdit, onDialog } = props
   const [open, setOpen] = useState<string | null>(null) // whose actions are showing
   const q = query.trim().toLowerCase()
   const shown = rows?.filter((r) => r.person.name.toLowerCase().includes(q)) ?? []
@@ -96,6 +97,10 @@ export function PeopleList(props: {
             </button>
             {open === person.id && (
             <div className="actions">
+              <button type="button" className="btn" onClick={() => onEdit(person)}>
+                <Pencil />
+                Edit
+              </button>
               <button
                 type="button"
                 className="btn"
@@ -119,6 +124,10 @@ export function PeopleList(props: {
                   Unlock
                 </button>
               )}
+              <button type="button" className="btn danger" onClick={() => onDialog({ kind: 'remove', person })}>
+                <Trash />
+                Remove
+              </button>
             </div>
             )}
           </li>

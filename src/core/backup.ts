@@ -53,7 +53,7 @@ export async function restoreBackup(db: AppDb, text: string, now: Date): Promise
   // hashed before the transaction, which would not stay open while waiting
   const issued: { person: Person; tempPin: string }[] = []
   const credentials: Credential[] = []
-  for (const person of people) {
+  for (const person of people.filter((p) => !p.removedAtUtc)) {
     const tempPin = randomTempPin()
     credentials.push(await makeCredential(person.id, tempPin, true))
     issued.push({ person, tempPin })

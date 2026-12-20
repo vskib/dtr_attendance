@@ -39,6 +39,31 @@ export async function registerPerson(
   return { person, token, tempPin }
 }
 
+/** Changes the details shown in the app. A card already printed keeps the old text until a new one is made. */
+export async function editPerson(db: AppDb, personId: string, input: { name: string; position: string; personType: PersonType }, now: Date): Promise<void> {
+  const name = input.name.trim()
+  const position = input.position.trim()
+  if (!name || !position) throw new Error('name and position are required')
+  await db.transaction('rw', db.people, db.audit, async () => {
+    const before = await db.people.get(personId)
+    if (!before) throw new Error('unknown person')
+    await db.people.update(personId, { name, position, personType: input.personType })
+    await db.audit.add({ atUtc: now.toISOString(), actor: actorName(), action: 'person_edited', personId, reason: `was: ${before.name}, ${before.position}, ${before.personType}` })
+  })
+}
+
+/** Takes a person off the lists and stops their card. Their attendance is kept, so past DTRs can still be made. */
+export async function removePerson(db: AppDb, personId: string, reason: string, now: Date): Promise<void> {
+  const why = requireReason(reason)
+  const atUtc = now.toISOString()
+  await db.transaction('rw', db.people, db.cards, db.audit, async () => {
+    if (!(await db.people.get(personId))) throw new Error('unknown person')
+    await db.people.update(personId, { removedAtUtc: atUtc })
+    await db.cards.where('personId').equals(personId).filter((c) => c.revokedAtUtc === null).modify({ revokedAtUtc: atUtc })
+    await db.audit.add({ atUtc, actor: actorName(), action: 'person_removed', personId, reason: why })
+  })
+}
+
 /** Gives each person a new card and revokes the old one: all of them, or none if anything fails. */
 export async function reissueCards(db: AppDb, personIds: string[], reason: string, now: Date): Promise<{ person: Person; token: string }[]> {
   const why = requireReason(reason)
@@ -94,9 +119,9 @@ export async function unlock(db: AppDb, personId: string, reason: string, now: D
 
 export const byName = (a: Person, b: Person) => a.name.localeCompare(b.name, 'fil', { sensitivity: 'base' })
 
-export async function listPeople(db: AppDb): Promise<{ person: Person; locked: boolean }[]> {
+export async function listPeople(db: AppDb, withRemoved = false): Promise<{ person: Person; locked: boolean }[]> {
   return db.transaction('r', db.people, db.credentials, async () => {
-    const people = (await db.people.toArray()).sort(byName)
+    const people = (await db.people.toArray()).filter((p) => withRemoved || !p.removedAtUtc).sort(byName)
     const credentials = await db.credentials.bulkGet(people.map((p) => p.id))
     return people.map((person, i) => ({ person, locked: credentials[i]?.lockedAtUtc != null }))
   })

@@ -36,7 +36,7 @@ export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
   const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month)
 
   useEffect(() => {
-    Promise.all([getDtrTypes(db), listPeople(db)]).then(
+    Promise.all([getDtrTypes(db), listPeople(db, true)]).then(
       ([t, rows]) => {
         setTypes(t)
         setPeople(rows.map((r) => r.person).sort(byName))
@@ -49,7 +49,8 @@ export function DtrScreen({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) =
     setMessage('')
   }, [month])
 
-  const shown = people && types ? people.filter((p) => types.includes(p.personType)) : []
+  // someone removed stays listed for the months they worked in
+  const shown = people && types ? people.filter((p) => types.includes(p.personType) && (!p.removedAtUtc || toLocalDate(new Date(p.removedAtUtc)).slice(0, 7) >= month)) : []
   const chosen = shown.filter((p) => ticked.has(p.id))
 
   function toggleType(t: PersonType) {

@@ -60,11 +60,13 @@ export async function monthDtr(db: AppDb, personId: string, month: string, now: 
     const log = await effectiveFor(db, personId, logged)
     const registeredOn = toLocalDate(new Date(person.createdAtUtc))
     const today = toLocalDate(now)
+    const removedOn = person.removedAtUtc ? toLocalDate(new Date(person.removedAtUtc)) : null
 
     const rows = dates.map((date, i): DtrRow => {
       const row: DtrRow = { day: i + 1, times: {}, word: '', undertimeMin: 0, missingScan: false, offSchedule: false }
       const entries = log.filter((e) => e.localDate === date)
       if (date < registeredOn || date > today || (date === registeredOn && entries.length === 0)) return row
+      if (removedOn && (date > removedOn || (date === removedOn && entries.length === 0))) return row
 
       const day = dutyFrom(schedules, changes, date)
       const special = specialFor(specials, personId, date)?.kind ?? null

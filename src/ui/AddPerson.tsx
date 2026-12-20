@@ -1,13 +1,14 @@
 import { useRef, useState, type FormEvent } from 'react'
-import type { AppDb, PersonType } from '../core/db'
-import { registerPerson } from '../core/people'
+import type { AppDb, Person, PersonType } from '../core/db'
+import { editPerson, registerPerson } from '../core/people'
 import { useAction } from './useAction'
 import { TYPES, type Screen } from './types'
 
-export function AddPerson({ db, onCancel, onRegistered, onBusy }: { db: AppDb; onCancel: () => void; onRegistered: (s: Screen) => void; onBusy: (busy: boolean) => void }) {
-  const [name, setName] = useState('')
-  const [position, setPosition] = useState('')
-  const [personType, setPersonType] = useState<PersonType>('official')
+/** Registers a new person, or changes the details of `person`. */
+export function AddPerson({ db, person, onCancel, onRegistered, onBusy }: { db: AppDb; person?: Person; onCancel: () => void; onRegistered: (s: Screen) => void; onBusy: (busy: boolean) => void }) {
+  const [name, setName] = useState(person?.name ?? '')
+  const [position, setPosition] = useState(person?.position ?? '')
+  const [personType, setPersonType] = useState<PersonType>(person?.personType ?? 'official')
   const [errors, setErrors] = useState({ name: false, position: false })
   const nameRef = useRef<HTMLInputElement>(null)
   const positionRef = useRef<HTMLInputElement>(null)
@@ -20,6 +21,10 @@ export function AddPerson({ db, onCancel, onRegistered, onBusy }: { db: AppDb; o
     if (next.name) return nameRef.current?.focus()
     if (next.position) return positionRef.current?.focus()
     void run(async () => {
+      if (person) {
+        await editPerson(db, person.id, { name, position, personType }, new Date())
+        return onRegistered({ kind: 'list' })
+      }
       const r = await registerPerson(db, { name, position, personType }, new Date())
       onRegistered({ kind: 'card', person: r.person, token: r.token, tempPin: r.tempPin })
     })
@@ -28,7 +33,8 @@ export function AddPerson({ db, onCancel, onRegistered, onBusy }: { db: AppDb; o
   return (
     <section className="panel admin">
       <form onSubmit={submit} noValidate>
-        <h1 className="page-title">Add person</h1>
+        <h1 className="page-title">{person ? 'Edit person' : 'Add person'}</h1>
+        {person && <p className="hint">A printed card keeps the old name. Use New card to print the change.</p>}
         <label>
           Name
           <input
@@ -80,7 +86,7 @@ export function AddPerson({ db, onCancel, onRegistered, onBusy }: { db: AppDb; o
             Cancel
           </button>
           <button type="submit" className="btn primary" disabled={busy}>
-            Register
+            {person ? 'Save' : 'Register'}
           </button>
         </div>
       </form>

@@ -12,13 +12,14 @@ export interface DayRow { person: Person; day: DayDuty; entries: EffectiveEntry[
 export async function listDay(db: AppDb, date: string, now: Date): Promise<DayRow[]> {
   return db.transaction('r', [db.people, db.log, db.schedules, db.dutyChanges, db.notes, db.specialDays, db.corrections, db.decisions, db.flags], async () => {
     const registeredOn = (p: Person) => toLocalDate(new Date(p.createdAtUtc))
-    const people = (await db.people.toArray()).filter((p) => registeredOn(p) <= date).sort(byName)
+    const removedOn = (p: Person) => (p.removedAtUtc ? toLocalDate(new Date(p.removedAtUtc)) : null)
+    const people = (await db.people.toArray()).filter((p) => registeredOn(p) <= date && date <= (removedOn(p) ?? date)).sort(byName)
     const newest = new Map<string, NoteRow>()
     for (const n of await db.notes.where('date').equals(date).toArray()) {
       if ((n.seq ?? 0) > (newest.get(n.personId)?.seq ?? 0)) newest.set(n.personId, n)
     }
     const specials = newestSpecials(await db.specialDays.where('date').equals(date).toArray())
-    return Promise.all(
+    const rows = await Promise.all(
       people.map(async (person): Promise<DayRow> => {
         const day = await dutyOn(db, person.id, date)
         const logged = await db.log.where('[personId+localDate]').equals([person.id, date]).sortBy('seq')
@@ -31,5 +32,7 @@ export async function listDay(db: AppDb, date: string, now: Date): Promise<DayRo
         return { person, day, entries, waiting: corrections.length - decided, clockBack, result, note: newest.get(person.id)?.text ?? '', special }
       }),
     )
+    // on the day of removal, a person shows only if they scanned
+    return rows.filter((r) => removedOn(r.person) !== date || r.entries.length > 0)
   })
 }

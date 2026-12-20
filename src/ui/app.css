@@ -481,6 +481,8 @@ main:has(.officer) > header { display: none; }
   .brand span { width: 34px; }
 }
 
+.btn.danger { color: var(--danger); }
+
 @media print {
   @page { size: 85.6mm 54mm; margin: 0; }
   html, body { height: auto; overflow: visible; background: #fff; }

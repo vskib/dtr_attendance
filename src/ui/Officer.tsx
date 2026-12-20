@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import type { Actor } from '../core/actor'
 import type { AppDb } from '../core/db'
-import { listPeople, reissueCard, reissueCards, resetPin, unlock } from '../core/people'
+import { listPeople, removePerson, reissueCard, reissueCards, resetPin, unlock } from '../core/people'
 import { AddPerson } from './AddPerson'
 import { Approvals } from './Approvals'
 import { Attendance } from './Attendance'
@@ -24,6 +24,7 @@ const REASON_TEXT = {
   newCard: { title: 'New card', note: 'The old card will stop working.' },
   resetPin: { title: 'Reset PIN', note: 'The old PIN will stop working.' },
   unlock: { title: 'Unlock', note: undefined },
+  remove: { title: 'Remove person', note: 'They leave the list and their card stops working. Past attendance is kept.' },
 }
 const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', busy: 'Please wait until this is saved.' }
 
@@ -103,7 +104,7 @@ export function Officer(props: {
       firstScreen.current = false
       return
     }
-    if (screen.kind !== 'add') heading()?.focus() // the add form focuses its Name field instead
+    if (screen.kind !== 'add' && screen.kind !== 'edit') heading()?.focus() // the add form focuses its Name field instead
   }, [screen.kind])
   const { dialog, open: openDialog, close: closeDialog, leave: leaveDialog } = useDialog<Dialog>(heading)
 
@@ -142,6 +143,11 @@ export function Officer(props: {
     } else if (d.kind === 'resetPin') {
       const { tempPin } = await resetPin(db, d.person.id, reason, now)
       setScreen({ kind: 'pin', person: d.person, tempPin })
+    } else if (d.kind === 'remove') {
+      await removePerson(db, d.person.id, reason, now)
+      if (selected.has(d.person.id)) toggle(d.person.id)
+      await refresh()
+      return closeDialog()
     } else {
       await unlock(db, d.person.id, reason, now)
       await refresh()
@@ -158,9 +164,11 @@ export function Officer(props: {
   )
 
   let content: ReactNode
-  if (screen.kind === 'add') {
+  if (screen.kind === 'add' || screen.kind === 'edit') {
     content = (
       <AddPerson
+        key={screen.kind}
+        person={screen.kind === 'edit' ? screen.person : undefined}
         db={db}
         onBusy={onBusy}
         onCancel={() => setScreen({ kind: 'list' })}
@@ -226,6 +234,7 @@ export function Officer(props: {
         onSelect={setSelected}
         onToggle={toggle}
         onAdd={() => setScreen({ kind: 'add' })}
+        onEdit={(person) => setScreen({ kind: 'edit', person })}
         onDialog={openDialog}
       />
     )

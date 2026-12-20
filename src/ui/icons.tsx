@@ -4,6 +4,7 @@ import {
   Users as LUsers, CalendarCheck as LCalendarCheck, CalendarDays as LCalendarDays, FileText as LFileText, FileDown as LFileDown, ClipboardCheck as LClipboardCheck, UserCog as LUserCog, DatabaseBackup as LDatabaseBackup, LogIn as LLogIn, LogOut as LLogOut, ArrowLeft as LArrowLeft, IdCard as LIdCard, KeyRound as LKeyRound, LockKeyholeOpen as LLockOpen, ShieldCheck as LShieldCheck, Download as LDownload, Upload as LUpload,
   ChevronDown as LChevronDown,
   RefreshCw as LRefreshCw,
+  Pencil as LPencil, Trash2 as LTrash,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -48,3 +49,5 @@ export const RefreshCw = sized(LRefreshCw, 22)
 export function Logo({ size = 34 }: { size?: number }) {
   return <img src="/logo.png" width={size} height={size} alt="" style={{ objectFit: 'contain', borderRadius: '50%', background: '#fff' }} />
 }
+export const Pencil = sized(LPencil, 18)
+export const Trash = sized(LTrash, 18)

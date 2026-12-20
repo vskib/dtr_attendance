@@ -29,6 +29,7 @@ export type Screen =
   | { kind: 'backup' }
   | { kind: 'dtr' }
   | { kind: 'add' }
+  | { kind: 'edit'; person: Person }
   | { kind: 'card'; person: Person; token: string; tempPin?: string }
   | { kind: 'batch'; cards: IssuedCard[] }
   | { kind: 'pin'; person: Person; tempPin: string }
