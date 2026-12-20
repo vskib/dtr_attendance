@@ -120,7 +120,7 @@ test('work on a day off is not called on time', async () => {
 test('the whole day is read in one transaction', async () => {
   const a = await person('Ana Reyes')
   let reading: Promise<DayRow[]> | undefined
-  await db.transaction('r', [db.people, db.log, db.schedules, db.dutyChanges, db.notes], async () => {
+  await db.transaction('r', [db.people, db.log, db.schedules, db.dutyChanges, db.notes, db.specialDays], async () => {
     reading = listDay(db, MONDAY, ph('09:00')) // joins a transaction over exactly these tables
     expect((await reading)[0].person.id).toBe(a)
   })

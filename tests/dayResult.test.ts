@@ -18,7 +18,7 @@ const ph = (time: string, date = DATE) => new Date(`${date}T${time.length === 5 
 const NEXT_DAY = ph('09:00', '2026-12-22')
 
 function result(day: DayDuty, scans: [Slot, string][], now = NEXT_DAY, registeredOn = '2026-12-01') {
-  return dayResult({ day, entries: scans.map(([slot, t]) => ({ slot, atUtc: ph(t).toISOString() })), date: DATE, registeredOn, now })
+  return dayResult({ day, special: null, entries: scans.map(([slot, t]) => ({ slot, atUtc: ph(t).toISOString() })), date: DATE, registeredOn, now })
 }
 
 test('a full day on time', () => {

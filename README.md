@@ -52,7 +52,7 @@ Try it with one made-up person first. Two people with the same name and position
 2. Press **Attendance** to see a day: who is on time, late, absent, or working outside their regular schedule.
 3. **Change duty** gives or removes duty for one date, with a reason. **Note** adds a short note to a person's day.
 
-A scan is always recorded, even on a day off. More in the [duty schedule report](docs/duty-schedule-report.md).
+A day off never stops a scan. More in the [duty schedule report](docs/duty-schedule-report.md).
 
 ## Station device
 

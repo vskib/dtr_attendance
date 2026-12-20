@@ -12,7 +12,7 @@ function validDate(date: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date
 }
 
-function requireDate(date: string): void {
+export function requireDate(date: string): void {
   if (!validDate(date)) throw new Error('not a valid date')
 }
 
@@ -39,7 +39,7 @@ function requireWeek(week: Week): void {
   }
 }
 
-function uniqueIds(personIds: string[]): string[] {
+export function uniqueIds(personIds: string[]): string[] {
   const ids = [...new Set(personIds)]
   if (ids.length === 0) throw new Error('no people')
   return ids
@@ -105,27 +105,36 @@ export interface DayDuty { duty: Duty | null; regular: boolean; assigned: boolea
 
 /** The week with the latest `from` on or before the date; on a tie, the one saved last. */
 export async function weekOn(db: AppDb, personId: string, date: string): Promise<Week> {
-  const rows = await db.schedules.where('personId').equals(personId).filter((r) => r.from <= date).toArray()
+  return weekFrom(await db.schedules.where('personId').equals(personId).toArray(), date)
+}
+
+/** The same, from all the schedules of one person. */
+export function weekFrom(schedules: ScheduleRow[], date: string): Week {
   let best: ScheduleRow | undefined
-  for (const r of rows) {
+  for (const r of schedules) {
+    if (r.from > date) continue
     if (!best || r.from > best.from || (r.from === best.from && (r.seq ?? 0) > (best.seq ?? 0))) best = r
   }
   return best ? best.week : DEFAULT_WEEK
 }
 
 export async function dutyOn(db: AppDb, personId: string, date: string): Promise<DayDuty> {
-  const week = await weekOn(db, personId, date)
-  const regularDuty = week[weekday(date)] ?? null
-  const changes = await db.dutyChanges.where('personId').equals(personId).filter((r) => r.date === date).toArray()
+  const schedules = await db.schedules.where('personId').equals(personId).toArray()
+  return dutyFrom(schedules, await db.dutyChanges.where('personId').equals(personId).toArray(), date)
+}
+
+/** The same, from all the schedules and single-day changes of one person. */
+export function dutyFrom(schedules: ScheduleRow[], changes: DutyChangeRow[], date: string): DayDuty {
+  const regularDuty = weekFrom(schedules, date)[weekday(date)] ?? null
   let change: DutyChangeRow | undefined
-  for (const r of changes) if (!change || (r.seq ?? 0) > (change.seq ?? 0)) change = r
+  for (const r of changes) if (r.date === date && (!change || (r.seq ?? 0) > (change.seq ?? 0))) change = r
   if (!change) return { duty: regularDuty, regular: regularDuty !== null, assigned: false, reason: null }
   return { duty: change.duty, regular: regularDuty !== null, assigned: change.duty !== null, reason: change.reason }
 }
 
 export interface UpcomingSchedule { personId: string; from: string }
 
-const sameWeek = (a: Week, b: Week) => {
+export const sameWeek = (a: Week, b: Week) => {
   const text = (w: Week) => w.map((duty) => (duty ? duty.map((b) => `${b.start}-${b.end}`).join() : 'off')).join(';')
   return text(a) === text(b)
 }

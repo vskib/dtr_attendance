@@ -1,8 +1,8 @@
 import type { DayRow } from '../core/dayList'
-import { dutyOver } from '../core/dayResult'
+import { daySlots, dutyOver } from '../core/dayResult'
 import type { Duty } from '../core/db'
 import { formatHHMM, toLocalDate } from '../core/time'
-import { SLOT_TEXT } from './types'
+import { SLOT_TEXT, SPECIAL_TEXT } from './types'
 
 export interface DayLabel { text: string; tone: 'good' | 'problem' | 'plain' }
 
@@ -19,14 +19,19 @@ function noScans(status: 'notYet' | 'absent', duty: Duty, date: string, now: Dat
 }
 
 /** What the attendance list says about one person's day. `now` is the time the row was read. */
-export function dayLabels({ day, result }: DayRow, date: string, now: Date): DayLabel[] {
+export function dayLabels({ day, entries, result, special }: DayRow, date: string, now: Date): DayLabel[] {
   const { status, lateMin, earlyMin, missing, offSchedule } = result
   const labels: DayLabel[] = []
+  if (special) labels.push({ text: SPECIAL_TEXT[special.kind], tone: 'plain' })
   if (day.duty && (status === 'notYet' || status === 'absent')) labels.push(noScans(status, day.duty, date, now))
   if (lateMin > 0) labels.push({ text: `Late ${lateMin} min`, tone: 'problem' })
   if (earlyMin > 0) labels.push({ text: `Left early ${earlyMin} min`, tone: 'problem' })
   if (missing.length > 0) labels.push({ text: `Missing: ${missing.map((s) => SLOT_TEXT[s]).join(', ')}`, tone: 'problem' })
-  if (day.duty && status === 'present' && labels.length === 0) labels.push({ text: 'On time', tone: 'good' })
+  // a scan made before the duty was changed can sit under a time this duty does not use;
+  // once the duty is over, a time that nothing filled is listed as missing above
+  const slots = daySlots(day.duty)
+  const inDuty = (day.duty && dutyOver(day.duty, date, now)) || entries.some((e) => slots.includes(e.slot))
+  if (day.duty && status === 'present' && inDuty && labels.length === 0) labels.push({ text: 'On time', tone: 'good' })
   if (offSchedule) labels.push({ text: 'Not on regular schedule', tone: 'plain' })
   return labels
 }

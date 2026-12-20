@@ -4,11 +4,13 @@ import type { AppDb } from '../core/db'
 import { addDays, dateWithDay, formatLocalTime, toLocalDate } from '../core/time'
 import { ChangeDutyDialog, NoteDialog } from './DayDialogs'
 import { dayLabels, dutyText } from './dayLabels'
+import { SpecialDayDialog } from './SpecialDayDialog'
 import { SLOT_TEXT } from './types'
 import { useDialog } from './useDialog'
 
 type List = { date: string; now: Date; rows: DayRow[] } // now = when it was read
-type DayDialog = { kind: 'duty' | 'note'; row: DayRow; date: string }
+type RowDialog = { kind: 'duty' | 'note'; row: DayRow; date: string }
+type DayDialog = RowDialog | { kind: 'special'; date: string }
 
 /** Everyone's attendance on one day, starting with today. */
 export function Attendance({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) => void }) {
@@ -58,7 +60,6 @@ export function Attendance({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) 
   )
   const dialogProps = dialog && {
     db,
-    row: dialog.row,
     date: dialog.date,
     onBusy,
     onClose: close,
@@ -92,6 +93,9 @@ export function Attendance({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) 
           <button type="button" className="btn" onClick={() => show(addDays(date, 1))}>
             Next day
           </button>
+          <button type="button" className="btn" onClick={() => open({ kind: 'special', date })}>
+            Special day
+          </button>
         </div>
       </div>
       <h2 className="day-title" aria-live="polite" aria-atomic="true">
@@ -111,13 +115,15 @@ export function Attendance({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) 
           <ul className="day-list">{off.map(item)}</ul>
         </>
       )}
-      {dialogProps && (dialog.kind === 'duty' ? <ChangeDutyDialog {...dialogProps} /> : <NoteDialog {...dialogProps} />)}
+      {dialogProps && dialog.kind === 'duty' && <ChangeDutyDialog {...dialogProps} row={dialog.row} />}
+      {dialogProps && dialog.kind === 'note' && <NoteDialog {...dialogProps} row={dialog.row} />}
+      {dialogProps && dialog.kind === 'special' && <SpecialDayDialog {...dialogProps} />}
     </section>
   )
 }
 
-function PersonDay({ row, list, onOpen }: { row: DayRow; list: List; onOpen: (kind: DayDialog['kind']) => void }) {
-  const { person, day, entries, result, note } = row
+function PersonDay({ row, list, onOpen }: { row: DayRow; list: List; onOpen: (kind: RowDialog['kind']) => void }) {
+  const { person, day, entries, result, note, special } = row
   return (
     <li>
       <div className="who">
@@ -140,6 +146,7 @@ function PersonDay({ row, list, onOpen }: { row: DayRow; list: List; onOpen: (ki
             {text}
           </span>
         ))}
+        {special && <p>{special.reason}</p>}
         {day.reason && <p>Duty changed: {day.reason}</p>}
         {note && <p>Note: {note}</p>}
       </div>

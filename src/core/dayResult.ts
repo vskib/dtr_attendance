@@ -1,4 +1,4 @@
-import { SLOTS, type Duty, type LogEntry, type Slot } from './db'
+import { SLOTS, type Duty, type LogEntry, type Slot, type SpecialKind } from './db'
 import type { DayDuty } from './schedule'
 import { localMinutes, toLocalDate } from './time'
 
@@ -26,8 +26,8 @@ export function dutyOver(duty: Duty, date: string, now: Date): boolean {
 }
 
 export interface DayResult {
-  /** notYet: no scans, and either the duty has not ended or the person was registered that day. */
-  status: 'off' | 'notYet' | 'absent' | 'present'
+  /** special: a holiday, leave or field duty with no scans. notYet: no scans, and either the duty has not ended or the person was registered that day. */
+  status: 'off' | 'notYet' | 'absent' | 'present' | 'special'
   lateMin: number
   earlyMin: number
   missing: Slot[] // once the day's duty is over
@@ -36,12 +36,14 @@ export interface DayResult {
 
 type Scan = Pick<LogEntry, 'slot' | 'atUtc'>
 
-export function dayResult(i: { day: DayDuty; entries: Scan[]; date: string; registeredOn: string; now: Date }): DayResult {
-  const { day: { duty, regular, assigned }, entries, date, registeredOn, now } = i
+export function dayResult(i: { day: DayDuty; entries: Scan[]; date: string; registeredOn: string; now: Date; special: SpecialKind | null }): DayResult {
+  const { day: { duty, regular, assigned }, special, entries, date, registeredOn, now } = i
   const result: DayResult = {
     status: 'present', lateMin: 0, earlyMin: 0, missing: [],
     offSchedule: (assigned && !regular) || (!duty && entries.length > 0),
   }
+  // a special day is never absent, late, early or missing a scan
+  if (special) return entries.length > 0 ? result : { ...result, status: 'special', offSchedule: false }
   if (!duty) return entries.length > 0 ? result : { ...result, status: 'off' }
 
   const over = dutyOver(duty, date, now)

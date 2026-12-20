@@ -1,4 +1,4 @@
-import type { Person, PersonType, Slot } from '../core/db'
+import type { Person, PersonType, Slot, SpecialKind } from '../core/db'
 
 export const SLOT_TEXT: Record<Slot, string> = {
   am_in: 'AM arrival',
@@ -6,6 +6,8 @@ export const SLOT_TEXT: Record<Slot, string> = {
   pm_in: 'PM arrival',
   pm_out: 'PM departure',
 }
+
+export const SPECIAL_TEXT: Record<SpecialKind, string> = { holiday: 'Holiday', leave: 'Leave', field: 'Field duty' }
 
 export const TYPES: { value: PersonType; label: string; color: string }[] = [
   { value: 'official', label: 'Official', color: '#b8331a' },

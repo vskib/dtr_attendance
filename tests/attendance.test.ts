@@ -335,7 +335,7 @@ test('a schedule changed while the PIN is checked decides the saved slot', async
 // 2026-12-27 is a Sunday: a day off in the default week.
 async function judge(personId: string, date: string, now: Date) {
   const entries = await db.log.where('[personId+localDate]').equals([personId, date]).toArray()
-  return dayResult({ day: await dutyOn(db, personId, date), entries, date, registeredOn: '2026-12-21', now })
+  return dayResult({ special: null, day: await dutyOn(db, personId, date), entries, date, registeredOn: '2026-12-21', now })
 }
 const ph = (time: string) => new Date(`${time}:00+08:00`)
 
