@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import QrScanner from 'qr-scanner'
 import { Camera, QrCode } from './icons'
+import { CAMERA_READY, CAMERA_STARTING, Say } from './words'
 
 const MAX_READ_ERRORS = 20 // in a row: the reader itself is broken, not one bad picture
 
@@ -95,7 +96,7 @@ export function CameraScanner({ active, onToken, onFail }: { active: boolean; on
       </div>
       <p className="camera">
         <Camera />
-        {playing ? 'Ready to scan' : 'Starting camera...'}
+        <span><Say w={playing ? CAMERA_READY : CAMERA_STARTING} /></span>
       </p>
     </div>
   )

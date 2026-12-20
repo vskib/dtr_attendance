@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Delete } from './icons'
+import { CANCEL, CLEAR, Say, type Words } from './words'
 
 const IDLE_MS = 30_000
 const PIN_LENGTH = 4
@@ -10,9 +11,9 @@ const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
  * then the entry is empty again. 30 seconds without a key press counts as Cancel. Keep `onCancel` stable.
  */
 export function PinPad(props: {
-  title: string
+  title: Words // a constant, so focus moves only when the step changes
   name: string
-  error: string | null
+  error: Words | null
   onSubmit: (pin: string) => Promise<void>
   onCancel: () => void
 }) {
@@ -82,7 +83,7 @@ export function PinPad(props: {
       <div className="pin-content">
         <p className="person">{name}</p>
         <h1 ref={heading} tabIndex={-1}>
-          {title}
+          <Say w={title} />
         </h1>
         <div className={error ? 'dots problem' : 'dots'} role="img" aria-label={`${shown.count} of ${PIN_LENGTH} digits entered`}>
           {Array.from({ length: PIN_LENGTH }, (_, i) => (
@@ -90,18 +91,18 @@ export function PinPad(props: {
           ))}
         </div>
         <p role="status" className="pin-error">
-          {error}
+          {error && <Say w={error} />}
         </p>
       </div>
       <div className="pad">
         {DIGITS.map(digitKey)}
         <button type="button" className="btn key action" aria-disabled={shown.busy || shown.count === 0} onClick={() => edit(() => '')}>
           <Delete />
-          Clear
+          <Say w={CLEAR} />
         </button>
         {digitKey('0')}
         <button type="button" className="btn key action cancel" aria-disabled={shown.busy} onClick={cancel}>
-          Cancel
+          <Say w={CANCEL} />
         </button>
       </div>
     </>

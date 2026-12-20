@@ -1,16 +1,20 @@
-import type { ReactNode } from 'react'
 import type { ClockResult, Refusal } from '../core/attendance'
 import { formatLocalTime } from '../core/time'
 import { Check, LockKeyhole, TriangleAlert } from './icons'
-import { SLOT_TEXT } from './types'
+import { ALREADY, CAMERA_MISSING, DAY_FULL, LOCKED, NOT_SAVED, OFF_SCHEDULE, OLD_CARD, RECORDED, Say, THANKS, UNKNOWN_CARD, WAIT, type Words } from './words'
 
-/** One full-panel message of the station. */
-export type Notice = { icon: 'check' | 'lock' | 'alert'; text: ReactNode; extra?: string; record?: { line: string; time: string; meridiem: string } }
+/** One full-panel message of the station. `wait` is amber: nothing is wrong. */
+export interface Notice {
+  icon: 'check' | 'lock' | 'alert'
+  title: Words
+  detail?: Words
+  extra?: Words
+  wait?: boolean
+  record?: { name: string; time: string; meridiem: string }
+}
 
-export const NO_CAMERA: Notice = { icon: 'alert', text: 'Camera not available. Allow camera access, then try again.' }
-export const NOT_RECORDED: Notice = { icon: 'alert', text: 'Not recorded. Please try again.' }
-
-export const wrongPinText = (left: number) => `Wrong PIN. ${left} ${left === 1 ? 'try' : 'tries'} left.`
+export const NO_CAMERA: Notice = { icon: 'alert', title: CAMERA_MISSING }
+export const NOT_RECORDED: Notice = { icon: 'alert', title: NOT_SAVED }
 
 export function noticeFor(result: Refusal | Extract<ClockResult, { kind: 'recorded' }>): Notice {
   switch (result.kind) {
@@ -18,44 +22,52 @@ export function noticeFor(result: Refusal | Extract<ClockResult, { kind: 'record
       const [time, meridiem] = formatLocalTime(new Date(result.atUtc)).split(' ')
       return {
         icon: 'check',
-        text: result.person.name,
-        record: { line: `${SLOT_TEXT[result.slot]} recorded`, time, meridiem },
-        extra: result.onSchedule ? undefined : 'Not on your schedule today.',
+        title: THANKS,
+        detail: RECORDED[result.slot],
+        record: { name: result.person.name, time, meridiem },
+        extra: result.onSchedule ? undefined : OFF_SCHEDULE,
       }
     }
     case 'unknownCard':
-      return { icon: 'alert', text: 'Card not recognized' }
+      return { icon: 'alert', title: UNKNOWN_CARD }
     case 'revokedCard':
-      return { icon: 'alert', text: 'This card is no longer active. See the DTR officer.' }
+      return { icon: 'alert', title: OLD_CARD }
     case 'locked':
-      return { icon: 'lock', text: 'Locked after 3 wrong PINs. See the DTR officer.' }
+      return { icon: 'lock', title: LOCKED }
     case 'tooSoon':
-      return { icon: 'alert', text: 'Already recorded. Wait 1 minute before scanning again.' }
+      return { icon: 'alert', title: ALREADY, detail: WAIT, wait: true }
     case 'dayFull':
-      return { icon: 'alert', text: 'All times for today are already recorded.' }
+      return { icon: 'alert', title: DAY_FULL, wait: true }
   }
 }
 
 const ICONS = { check: Check, lock: LockKeyhole, alert: TriangleAlert }
-
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 
 export function StationNotice({ notice }: { notice: Notice }) {
   const Icon = ICONS[notice.icon]
   const { record } = notice
   return (
     <>
-      <span className={notice.icon === 'check' ? 'notice-icon' : 'notice-icon problem'} aria-hidden="true">
-        {record && typeof notice.text === 'string' ? initials(notice.text) : <Icon size={44} />}
+      <span className={notice.wait ? 'notice-icon wait' : notice.icon === 'check' ? 'notice-icon' : 'notice-icon problem'} aria-hidden="true">
+        <Icon size={80} />
       </span>
-      <div className="notice-words">
-        <h1>{notice.text}</h1>
-        {record && <p>{record.line}</p>}
-        {notice.extra && <p className="extra">{notice.extra}</p>}
-      </div>
+      <h1>
+        <Say w={notice.title} />
+      </h1>
+      {record && <p className="who-name">{record.name}</p>}
+      {notice.detail && (
+        <p>
+          <Say w={notice.detail} />
+        </p>
+      )}
       {record && (
         <p className="when">
-          <strong>{record.time}</strong> {record.meridiem}
+          {record.time} {record.meridiem}
+        </p>
+      )}
+      {notice.extra && (
+        <p className="extra">
+          <Say w={notice.extra} />
         </p>
       )}
       {record && <span className="countdown" aria-hidden="true" />}

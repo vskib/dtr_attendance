@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { clockIn, identifyCard, type ClockResult } from '../core/attendance'
 import type { AppDb, Person } from '../core/db'
 import { CameraScanner } from './CameraScanner'
-import { Header } from './Header'
+import { Clock, Header } from './Header'
 import { PinPad } from './PinPad'
-import { NO_CAMERA, NOT_RECORDED, noticeFor, StationNotice, wrongPinText, type Notice } from './StationNotice'
+import { NO_CAMERA, NOT_RECORDED, noticeFor, StationNotice, type Notice } from './StationNotice'
+import { BAD_PIN, PIN_TITLES, PINS_DIFFER, Say, SCAN, SCAN_HINT, TRY_AGAIN, wrongPin, type Words } from './words'
 
 const NOTICE_MS = 4_000
 const NEXT_STEP_MS = 300 // shows the fourth dot, and absorbs a double tap on the fourth digit
@@ -15,22 +16,20 @@ type Step = { at: 'pin' } | { at: 'new'; pin: string } | { at: 'again'; pin: str
 /** The token and PINs are kept only here, so they are gone from memory as soon as the PIN screen closes. */
 type Screen =
   | { kind: 'scan' }
-  | { kind: 'pin'; token: string; person: Person; step: Step; error: string | null }
+  | { kind: 'pin'; token: string; person: Person; step: Step; error: Words | null }
   | { kind: 'notice'; notice: Notice }
   | { kind: 'noCamera' }
 type PinScreen = Extract<Screen, { kind: 'pin' }>
 
-const TITLES = { pin: 'Enter your PIN', new: 'Choose a new PIN', again: 'Enter the new PIN again' }
-
 function afterClockIn(screen: PinScreen, pin: string, isFirstPin: boolean, result: ClockResult): Screen {
   switch (result.kind) {
     case 'wrongPin':
-      return { ...screen, step: { at: 'pin' }, error: wrongPinText(result.attemptsLeft) }
+      return { ...screen, step: { at: 'pin' }, error: wrongPin(result.attemptsLeft) }
     case 'mustChangePin':
       // After a new PIN was sent, this means an officer reset the PIN meanwhile: start over with the first PIN.
       return { ...screen, step: isFirstPin ? { at: 'new', pin } : { at: 'pin' }, error: null }
     case 'badNewPin':
-      return { ...screen, step: { at: 'new', pin }, error: 'Choose a different 4-digit PIN.' }
+      return { ...screen, step: { at: 'new', pin }, error: BAD_PIN }
     default:
       return { kind: 'notice', notice: noticeFor(result) }
   }
@@ -85,7 +84,7 @@ export function Station({ db }: { db: AppDb }) {
       setScreen(
         step.at === 'new'
           ? { ...current, step: { at: 'again', pin: step.pin, newPin: entered }, error: null }
-          : { ...current, step: { at: 'new', pin: step.pin }, error: 'The PINs did not match. Choose a new PIN.' },
+          : { ...current, step: { at: 'new', pin: step.pin }, error: PINS_DIFFER },
       )
       return
     }
@@ -118,13 +117,21 @@ export function Station({ db }: { db: AppDb }) {
   const notice = screen.kind === 'notice' ? screen.notice : screen.kind === 'noCamera' ? NO_CAMERA : null
   return (
     <section ref={panel} tabIndex={-1} className="lens">
-      <Header />
-      <div className="lens-stage">
+      <Header
+        tools={
+          (screen.kind === 'scan' || screen.kind === 'noCamera') && (
+            <a href="#/officer" className="btn officer-link">
+              Officer
+            </a>
+          )
+        }
+      />
+      <div className={screen.kind === 'pin' ? 'lens-body pinning' : 'lens-body'}>
         {screen.kind === 'scan' && <CameraScanner active={visible} onToken={onToken} onFail={onCameraFail} />}
         {screen.kind === 'pin' && (
           <div className="pin-card">
             <PinPad
-              title={TITLES[screen.step.at]}
+              title={PIN_TITLES[screen.step.at]}
               name={screen.person.name}
               error={screen.error}
               onSubmit={(pin) => submitPin(screen, pin)}
@@ -132,33 +139,32 @@ export function Station({ db }: { db: AppDb }) {
             />
           </div>
         )}
-      </div>
-      {/* Hidden, not removed, on the PIN screen: the status region below must stay in the page. */}
-      <div className={screen.kind === 'pin' ? 'dock away' : notice ? `dock result ${notice.icon === 'check' ? 'good' : 'bad'}` : 'dock'}>
-        {screen.kind === 'scan' && (
-          <>
-            <div>
-              <h1 tabIndex={-1}>Hold your card to the camera</h1>
-              <p>Fit the QR code inside the square.</p>
-            </div>
-            <a href="#/officer" className="btn officer-link">
-              Officer
-            </a>
-          </>
-        )}
-        {/* Always in the page, so screen readers announce each message put into it. */}
-        <div role="status" className="notice-text">
-          {notice && <StationNotice notice={notice} />}
-        </div>
-        {screen.kind === 'noCamera' && (
-          <>
+        {/* Hidden, not removed, while there is no message: the status region must stay in the page. */}
+        <div className={notice ? 'say-panel' : 'say-panel away'}>
+          {/* Always in the page, so screen readers announce each message put into it. */}
+          <div role="status" className="notice-text">
+            {notice && <StationNotice notice={notice} />}
+          </div>
+          {screen.kind === 'noCamera' && (
             <button ref={tryAgain} type="button" className="btn primary" onClick={scanAgain}>
-              Try again
+              <Say w={TRY_AGAIN} />
             </button>
-            <a href="#/officer" className="btn officer-link">
-              Officer
-            </a>
-          </>
+          )}
+        </div>
+        {screen.kind !== 'pin' && (
+          <div className="clock-panel">
+            {screen.kind === 'scan' && (
+              <>
+                <h1 tabIndex={-1}>
+                  <Say w={SCAN} />
+                </h1>
+                <p>
+                  <Say w={SCAN_HINT} />
+                </p>
+              </>
+            )}
+            <Clock />
+          </div>
         )}
       </div>
     </section>

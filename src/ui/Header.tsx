@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { formatLocalTime, toLocalDate } from '../core/time'
 import { Logo } from './icons'
 
@@ -17,10 +17,22 @@ function longDate(now: Date): string {
   return d.toLocaleDateString('en-US', { ...opts, weekday: 'long', month: 'long', day: 'numeric' })
 }
 
-/** App name on the left, Philippine-time clock and date on the right. */
-export function Header() {
+/** The big Philippine-time clock and date. */
+export function Clock() {
   const now = useNow()
   const [time, meridiem] = formatLocalTime(now).split(' ')
+  return (
+    <div className="clock">
+      <strong data-testid="clock">
+        {time} <span>{meridiem}</span>
+      </strong>
+      <div data-testid="date">{longDate(now)}</div>
+    </div>
+  )
+}
+
+/** App name on the left, `tools` on the right. */
+export function Header({ tools }: { tools?: ReactNode }) {
   return (
     <header>
       <div className="brand">
@@ -29,12 +41,7 @@ export function Header() {
         </span>
         Tala Banga
       </div>
-      <div className="clock">
-          <strong data-testid="clock">
-            {time} <span>{meridiem}</span>
-          </strong>
-          <div data-testid="date">{longDate(now)}</div>
-      </div>
+      {tools}
     </header>
   )
 }
