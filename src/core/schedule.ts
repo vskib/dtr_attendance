@@ -1,5 +1,6 @@
 import type { AppDb, Block, Duty, DutyChangeRow, ScheduleRow, Week } from './db'
-import { UNVERIFIED_OFFICER, requireReason } from './people'
+import { actorName } from './actor'
+import { requireReason } from './people'
 import { toLocalDate, weekday } from './time'
 
 const WEEKDAY_DUTY: Duty = [{ start: '08:00', end: '12:00' }, { start: '13:00', end: '17:00' }]
@@ -56,7 +57,7 @@ export async function setSchedule(db: AppDb, personIds: string[], week: Week, fr
     for (const personId of ids) {
       if (!(await db.people.get(personId))) throw new Error('unknown person')
       await db.schedules.add({ personId, from, week, atUtc })
-      await db.audit.add({ atUtc, actor: UNVERIFIED_OFFICER, action: 'schedule_set', personId, reason: `from ${from}` })
+      await db.audit.add({ atUtc, actor: actorName(), action: 'schedule_set', personId, reason: `from ${from}` })
     }
   })
 }
@@ -82,7 +83,7 @@ export async function changeDuty(
     for (const personId of ids) {
       if (!(await db.people.get(personId))) throw new Error('unknown person')
       await db.dutyChanges.add({ personId, date, duty, reason: why, atUtc })
-      await db.audit.add({ atUtc, actor: UNVERIFIED_OFFICER, action: 'duty_changed', personId, reason: why })
+      await db.audit.add({ atUtc, actor: actorName(), action: 'duty_changed', personId, reason: why })
     }
   })
 }
@@ -95,7 +96,7 @@ export async function setNote(db: AppDb, personId: string, date: string, text: s
   await db.transaction('rw', db.people, db.notes, db.audit, async () => {
     if (!(await db.people.get(personId))) throw new Error('unknown person')
     await db.notes.add({ personId, date, text: note, atUtc })
-    await db.audit.add({ atUtc, actor: UNVERIFIED_OFFICER, action: 'note_set', personId, reason: note ? 'note set' : 'note cleared' })
+    await db.audit.add({ atUtc, actor: actorName(), action: 'note_set', personId, reason: note ? 'note set' : 'note cleared' })
   })
 }
 

@@ -32,6 +32,7 @@ export interface LogEntry {
 export type AuditAction =
   | 'person_registered' | 'card_reissued' | 'pin_reset' | 'pin_changed' | 'unlocked' | 'locked_out'
   | 'schedule_set' | 'duty_changed' | 'note_set' | 'special_day_set' | 'dtr_printed'
+  | 'time_corrected' | 'correction_decided' | 'dtr_approved'
 export interface AuditRow { seq?: number; atUtc: string; actor: string; action: AuditAction; personId: string; reason: string }
 export interface LogHead { seq: number; hash: string }
 export interface Block { start: string; end: string } // 'HH:MM', 24-hour
@@ -43,6 +44,38 @@ export interface NoteRow { seq?: number; personId: string; date: string; text: s
 export type SpecialKind = 'holiday' | 'leave' | 'field'
 /** personId '*' = everyone; kind null clears what was set before for the same personId. */
 export interface SpecialDayRow { seq?: number; date: string; personId: string; kind: SpecialKind | null; reason: string; atUtc: string }
+export type Role = 'officer' | 'approver'
+/** What lets an officer sign in without internet. A salted check value, never the password. */
+export interface AccountRow {
+  email: string // lower case
+  id: string
+  name: string
+  roles: Role[]
+  salt: string
+  hash: string
+  iterations: number
+  lastOnlineUtc: string
+  failures: number
+}
+/** A change to one time. The scan it points at stays in the log as it was. */
+export interface CorrectionRow {
+  seq?: number
+  id: string
+  kind: 'add' | 'replace' | 'remove'
+  personId: string
+  date: string
+  slot: Slot
+  entryId: string | null // the manual log entry it wrote (add, replace)
+  targetId: string | null // the log entry it replaces or removes
+  reason: string
+  byId: string
+  byName: string
+  atUtc: string
+}
+export interface DecisionRow { seq?: number; correctionId: string; approved: boolean; reason: string; byId: string; byName: string; atUtc: string }
+export interface DtrApprovalRow { seq?: number; personId: string; month: string; hash: string; byId: string; byName: string; atUtc: string }
+/** Something the officer should look at, about one log entry. */
+export interface FlagRow { seq?: number; entryId: string; kind: 'clock_back'; atUtc: string }
 export interface MetaRow { key: string; value: unknown }
 
 export class AppDb extends Dexie {
@@ -56,6 +89,11 @@ export class AppDb extends Dexie {
   dutyChanges!: EntityTable<DutyChangeRow, 'seq'>
   notes!: EntityTable<NoteRow, 'seq'>
   specialDays!: EntityTable<SpecialDayRow, 'seq'>
+  accounts!: EntityTable<AccountRow, 'email'>
+  corrections!: EntityTable<CorrectionRow, 'seq'>
+  decisions!: EntityTable<DecisionRow, 'seq'>
+  dtrApprovals!: EntityTable<DtrApprovalRow, 'seq'>
+  flags!: EntityTable<FlagRow, 'seq'>
 
   constructor(name: string) {
     // 'strict' asks the browser to confirm a save only after writing it to disk, so a power cut is less likely to lose one
@@ -75,7 +113,14 @@ export class AppDb extends Dexie {
       notes: '++seq, date',
     })
     this.version(3).stores({ specialDays: '++seq, date' })
-    for (const table of [this.log, this.audit, this.schedules, this.dutyChanges, this.notes, this.specialDays]) {
+    this.version(4).stores({
+      accounts: 'email',
+      corrections: '++seq, &id, date, personId',
+      decisions: '++seq, &correctionId',
+      dtrApprovals: '++seq, [personId+month]',
+      flags: '++seq, entryId',
+    })
+    for (const table of [this.log, this.audit, this.schedules, this.dutyChanges, this.notes, this.specialDays, this.corrections, this.decisions, this.dtrApprovals, this.flags]) {
       table.hook('updating', () => { throw new Error('append-only') })
       table.hook('deleting', () => { throw new Error('append-only') })
     }

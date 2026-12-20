@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { openDb, type AppDb } from '../src/core/db'
 import { checkPin } from '../src/core/pin'
-import { UNVERIFIED_OFFICER, listPeople, registerPerson, reissueCard, reissueCards, resetPin, unlock } from '../src/core/people'
+import { UNVERIFIED_OFFICER } from '../src/core/actor'
+import { listPeople, registerPerson, reissueCard, reissueCards, resetPin, unlock } from '../src/core/people'
 import { sha256Hex } from '../src/core/chain'
 
 let db: AppDb

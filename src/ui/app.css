@@ -317,3 +317,4 @@ h1:focus { outline: none; }
 .dtr-preview { overflow-x: auto; margin-top: 20px; }
 .dtr-preview table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
 .dtr-preview th, .dtr-preview td { border: 1px solid #d6d3d1; padding: 4px 8px; text-align: center; }
+.actions[hidden] { display: none; }

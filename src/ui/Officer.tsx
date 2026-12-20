@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
+import type { Actor } from '../core/actor'
 import type { AppDb } from '../core/db'
 import { listPeople, reissueCard, reissueCards, resetPin, unlock } from '../core/people'
 import { AddPerson } from './AddPerson'
@@ -6,6 +7,7 @@ import { Attendance } from './Attendance'
 import { BatchPeople, BatchPrint, batchNote } from './BatchPrint'
 import { CardPrint, TempPin } from './CardPrint'
 import { DtrScreen } from './DtrScreen'
+import { Officers } from './Officers'
 import { CheckDialog, ReasonDialog } from './Dialogs'
 import { TriangleAlert } from './icons'
 import { PeopleList, type Dialog, type Row } from './PeopleList'
@@ -23,7 +25,12 @@ const REASON_TEXT = {
 }
 const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', busy: 'Please wait until this is saved.' }
 
-const TABS = [{ kind: 'list', label: 'People' }, { kind: 'attendance', label: 'Attendance' }, { kind: 'dtr', label: 'DTR' }] as const
+const TABS = [
+  { kind: 'list', label: 'People', role: 'officer' },
+  { kind: 'attendance', label: 'Attendance', role: null },
+  { kind: 'dtr', label: 'DTR', role: null },
+  { kind: 'officers', label: 'Officers', role: 'approver' },
+] as const
 
 function Done({ onDone }: { onDone: () => void }) {
   return (
@@ -33,11 +40,20 @@ function Done({ onDone }: { onDone: () => void }) {
   )
 }
 
-export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: MutableRefObject<Block>; refusals: number }) {
+export function Officer(props: {
+  db: AppDb
+  blockRef: MutableRefObject<Block>
+  refusals: number
+  actor: Actor | null // null = test mode, with no sign-in
+  onSignOut: () => void
+}) {
+  const { db, blockRef, refusals, actor, onSignOut } = props
+  const isOfficer = !actor || actor.roles.includes('officer')
+  const tabs = TABS.filter((t) => (actor ? !t.role || actor.roles.includes(t.role) : t.kind !== 'officers'))
   const [rows, setRows] = useState<Row[] | null>(null)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
-  const [screen, setScreen] = useState<Screen>({ kind: 'list' })
+  const [screen, setScreen] = useState<Screen>(isOfficer ? { kind: 'list' } : { kind: 'attendance' })
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [refused, setRefused] = useState(false)
@@ -129,10 +145,10 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
     leaveDialog()
   }
 
-  const notice = (
+  const notice = !actor && (
     <div className="notice no-print">
       <TriangleAlert />
-      Test version: this page has no login yet. Do not use it for real records.
+      Test mode: no Supabase project is set up, so this page has no login. Do not use it for real records.
     </div>
   )
 
@@ -186,8 +202,10 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
     )
   } else if (screen.kind === 'dtr') {
     content = <DtrScreen db={db} onBusy={onBusy} />
+  } else if (screen.kind === 'officers') {
+    content = <Officers />
   } else if (screen.kind === 'attendance') {
-    content = <Attendance db={db} onBusy={onBusy} />
+    content = <Attendance db={db} onBusy={onBusy} canEdit={isOfficer} />
   } else {
     content = (
       <PeopleList
@@ -207,14 +225,21 @@ export function Officer({ db, blockRef, refusals }: { db: AppDb; blockRef: Mutab
   return (
     <div className="officer" ref={root}>
       <div className="subbar no-print">
-        <strong>Officer</strong>
-        <a href="#/" className="btn link">
-          Back to station
-        </a>
+        <strong>{actor ? actor.name : 'Officer'}</strong>
+        <div className="actions">
+          {actor && !block && (
+            <button type="button" className="btn link" onClick={onSignOut}>
+              Sign out
+            </button>
+          )}
+          <a href="#/" className="btn link">
+            Back to station
+          </a>
+        </div>
       </div>
-      {(screen.kind === 'list' || screen.kind === 'attendance' || screen.kind === 'dtr') && (
+      {tabs.some((t) => t.kind === screen.kind) && (
         <nav className="tabs" aria-label="Officer screens">
-          {TABS.map(({ kind, label }) => (
+          {tabs.map(({ kind, label }) => (
             <button key={kind} type="button" className="btn" aria-current={screen.kind === kind ? 'page' : undefined} onClick={() => setScreen({ kind })}>
               {label}
             </button>

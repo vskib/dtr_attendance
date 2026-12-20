@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { openDb } from '../core/db'
 import { Header } from './Header'
-import { Officer, type Block } from './Officer'
+import type { Block } from './Officer'
+import { OfficerGate } from './OfficerGate'
 import { Station } from './Station'
 import './app.css'
 
@@ -35,7 +36,7 @@ export function App() {
       {hash === '#/officer' ? (
         <>
           <Header />
-          <Officer db={db} blockRef={block} refusals={refusals} />
+          <OfficerGate db={db} blockRef={block} refusals={refusals} />
         </>
       ) : (
         <Station db={db} />

@@ -24,6 +24,7 @@ export interface IssuedCard { person: Person; token: string }
 export type Screen =
   | { kind: 'list' }
   | { kind: 'attendance' }
+  | { kind: 'officers' }
   | { kind: 'dtr' }
   | { kind: 'add' }
   | { kind: 'card'; person: Person; token: string; tempPin?: string }

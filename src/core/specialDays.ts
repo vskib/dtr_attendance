@@ -1,5 +1,6 @@
 import type { AppDb, SpecialDayRow, SpecialKind } from './db'
-import { UNVERIFIED_OFFICER, requireReason } from './people'
+import { actorName } from './actor'
+import { requireReason } from './people'
 import { requireDate, uniqueIds } from './schedule'
 import { addDays } from './time'
 
@@ -35,7 +36,7 @@ export async function setSpecialDays(
     for (const personId of ids) {
       if (who !== 'everyone' && !(await db.people.get(personId))) throw new Error('unknown person')
       await db.specialDays.bulkAdd(dates.map((date) => ({ date, personId, kind, reason: why, atUtc })))
-      await db.audit.add({ atUtc, actor: UNVERIFIED_OFFICER, action: 'special_day_set', personId, reason: summary })
+      await db.audit.add({ atUtc, actor: actorName(), action: 'special_day_set', personId, reason: summary })
     }
   })
 }

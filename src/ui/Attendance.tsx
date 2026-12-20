@@ -13,7 +13,7 @@ type RowDialog = { kind: 'duty' | 'note'; row: DayRow; date: string }
 type DayDialog = RowDialog | { kind: 'special'; date: string }
 
 /** Everyone's attendance on one day, starting with today. */
-export function Attendance({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) => void }) {
+export function Attendance({ db, onBusy, canEdit }: { db: AppDb; onBusy: (busy: boolean) => void; canEdit: boolean }) {
   const [date, setDate] = useState(() => toLocalDate(new Date()))
   const [typed, setTyped] = useState(date) // the date field, which can be unfinished
   const [list, setList] = useState<List | null>(null)
@@ -56,7 +56,7 @@ export function Attendance({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) 
   const onDuty = current?.rows.filter((r) => r.result.status !== 'off') ?? []
   const off = current?.rows.filter((r) => r.result.status === 'off') ?? []
   const item = (row: DayRow) => (
-    <PersonDay key={row.person.id} row={row} list={current!} onOpen={(kind) => open({ kind, row, date })} />
+    <PersonDay key={row.person.id} row={row} list={current!} canEdit={canEdit} onOpen={(kind) => open({ kind, row, date })} />
   )
   const dialogProps = dialog && {
     db,
@@ -93,9 +93,11 @@ export function Attendance({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) 
           <button type="button" className="btn" onClick={() => show(addDays(date, 1))}>
             Next day
           </button>
-          <button type="button" className="btn" onClick={() => open({ kind: 'special', date })}>
-            Special day
-          </button>
+          {canEdit && (
+            <button type="button" className="btn" onClick={() => open({ kind: 'special', date })}>
+              Special day
+            </button>
+          )}
         </div>
       </div>
       <h2 className="day-title" aria-live="polite" aria-atomic="true">
@@ -122,7 +124,7 @@ export function Attendance({ db, onBusy }: { db: AppDb; onBusy: (busy: boolean) 
   )
 }
 
-function PersonDay({ row, list, onOpen }: { row: DayRow; list: List; onOpen: (kind: RowDialog['kind']) => void }) {
+function PersonDay({ row, list, canEdit, onOpen }: { row: DayRow; list: List; canEdit: boolean; onOpen: (kind: RowDialog['kind']) => void }) {
   const { person, day, entries, result, note, special } = row
   return (
     <li>
@@ -150,7 +152,7 @@ function PersonDay({ row, list, onOpen }: { row: DayRow; list: List; onOpen: (ki
         {day.reason && <p>Duty changed: {day.reason}</p>}
         {note && <p>Note: {note}</p>}
       </div>
-      <div className="actions">
+      <div className="actions" hidden={!canEdit}>
         <button type="button" className="btn" aria-label={`Change duty for ${person.name}`} onClick={() => onOpen('duty')}>
           Change duty
         </button>

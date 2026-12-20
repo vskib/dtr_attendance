@@ -1,5 +1,5 @@
 import type { AppDb, PersonType } from './db'
-import { UNVERIFIED_OFFICER } from './people'
+import { actorName } from './actor'
 
 export const ALL_TYPES: PersonType[] = ['official', 'staff', 'tanod', 'bhw', 'other']
 
@@ -18,7 +18,7 @@ export async function logDtrPrinted(db: AppDb, personIds: string[], month: strin
   const atUtc = now.toISOString()
   await db.transaction('rw', db.audit, async () => {
     for (const personId of personIds) {
-      await db.audit.add({ atUtc, actor: UNVERIFIED_OFFICER, action: 'dtr_printed', personId, reason: month })
+      await db.audit.add({ atUtc, actor: actorName(), action: 'dtr_printed', personId, reason: month })
     }
   })
 }
