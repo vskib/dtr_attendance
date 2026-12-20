@@ -58,26 +58,22 @@ function CardBack() {
   )
 }
 
-const PER_PAGE = 8 // 2 columns by 4 rows fits Short (Letter), A4 and Long paper
+const PER_PAGE = 4 // 4 rows of front and back fit Short (Letter), A4 and Long paper
 
-/** Each page of fronts is followed by its page of backs, so printing on both sides puts them together. */
+/** Each front sits beside its back, to be cut out as one piece and folded. Prints on one side of the paper. */
 export function CardSheets({ items }: { items: { person: Person; qr: string }[] }) {
   const pages = Array.from({ length: Math.ceil(items.length / PER_PAGE) }, (_, i) => items.slice(i * PER_PAGE, (i + 1) * PER_PAGE))
   return (
     <div className="sheets">
       {pages.map((page) => (
-        <Fragment key={page[0].person.id}>
-          <div className="sheet" data-testid="sheet">
-            {page.map(({ person, qr }) => (
-              <IdCard key={person.id} person={person} qr={qr} />
-            ))}
-          </div>
-          <div className="sheet backs">
-            {page.map(({ person }) => (
-              <CardBack key={person.id} />
-            ))}
-          </div>
-        </Fragment>
+        <div key={page[0].person.id} className="sheet" data-testid="sheet">
+          {page.map(({ person, qr }) => (
+            <Fragment key={person.id}>
+              <IdCard person={person} qr={qr} />
+              <CardBack />
+            </Fragment>
+          ))}
+        </div>
       ))}
     </div>
   )
@@ -122,7 +118,7 @@ export function CardPrint(props: { person: Person; token: string; tempPin?: stri
         )}
         {tempPin && <TempPin pin={tempPin} />}
       </div>
-      {!failed && <p className="hint no-print">Print on both sides, flip on the long edge, 100% scale.</p>}
+      {!failed && <p className="hint no-print">Print at 100% scale. Cut around each pair, then fold down the middle.</p>}
       <div className="actions no-print">
         {!failed && <PrintButton />}
         {children}

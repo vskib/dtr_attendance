@@ -99,7 +99,7 @@ function FinishDialog({ count, onBack, onFinish }: { count: number; onBack: () =
   )
 }
 
-/** The new cards of a batch, 8 to a page. */
+/** The new cards of a batch, 4 to a page. */
 export function BatchPrint({ cards, onDone }: { cards: IssuedCard[]; onDone: () => void }) {
   const [qrs, setQrs] = useState<string[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -144,7 +144,7 @@ export function BatchPrint({ cards, onDone }: { cards: IssuedCard[]; onDone: () 
       ) : (
         <>
           <p className="batch-warning no-print">Old cards no longer work. Check the printed cards before you press Done.</p>
-          <p className="hint no-print">Short (Letter), A4 or Long paper. Print on both sides, flip on the long edge, at 100% scale. 8 cards per sheet.</p>
+          <p className="hint no-print">Short (Letter), A4 or Long paper. Print at 100% scale, 4 cards per sheet. Cut around each pair, then fold down the middle.</p>
           <CardSheets items={items} />
         </>
       )}

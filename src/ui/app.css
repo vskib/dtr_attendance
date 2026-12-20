@@ -589,20 +589,17 @@ main > .panel.signin { margin: auto; }
   .side, .pull { display: none !important; }
   main, main > .panel, .officer, .content, .panel, .admin, .ready { display: block; height: auto; overflow: visible; box-shadow: none; border: 0; min-height: 0; max-width: none; margin: 0; padding: 0; gap: 0; border-radius: 0; box-shadow: none; background: none; }
   .id-card { print-color-adjust: exact; -webkit-print-color-adjust: exact; outline: none; border-radius: 0; }
-  /* a page of a batch: 2 x 4 cards, which fits Letter, A4 and Long. The outline is the cut line; it takes no room, so the card keeps its size. */
+  /* a page: 4 rows of front and back, which fits Letter, A4 and Long. The outline is the cut line; it takes no room, so the card keeps its size. */
   .sheets { display: block; margin: 0; }
   .sheet {
     display: grid;
     grid-template: repeat(4, 54mm) / repeat(2, 85.6mm);
-    gap: 3mm;
+    gap: 3mm 0; /* no gap across, so a front and its back share the fold line */
     justify-content: center;
     align-content: start;
     break-inside: avoid;
   }
   .sheet:not(:last-child) { break-after: page; }
-  /* mirrored, so a back lands behind its front when the paper is flipped on the long edge */
-  .sheet.backs { direction: rtl; }
-  .sheet.backs .id-card { direction: ltr; }
   .sheet .id-card { max-width: none; outline: 0.2mm solid #77716b; }
 }
 
