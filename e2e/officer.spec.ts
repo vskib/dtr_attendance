@@ -483,3 +483,52 @@ test.describe('double submission and Esc while saving', () => {
     expect(active[0].tokenHash).toBe(createHash('sha256').update(token).digest('hex'))
   })
 })
+
+const BANDS = [
+  ['Official', 'rgb(184, 51, 26)'],
+  ['Staff', 'rgb(31, 78, 140)'],
+  ['Tanod', 'rgb(47, 107, 58)'],
+  ['BHW', 'rgb(107, 63, 160)'],
+  ['Other', 'rgb(87, 83, 78)'],
+] as const
+
+async function expectBand(page: Page, label: string, color: string) {
+  const card = page.getByTestId('id-card')
+  const band = page.getByTestId('card-band')
+  await expect(band).toHaveText(label)
+  await expect(band).toHaveCSS('background-color', color)
+  await expect(band).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(band).toHaveCSS('font-weight', '700')
+  expect(await band.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(11)
+  expect(await band.evaluate((el) => getComputedStyle(el).getPropertyValue('print-color-adjust'))).toBe('exact')
+  const c = (await card.boundingBox())!
+  const b = (await band.boundingBox())!
+  const qr = (await card.locator('svg').boundingBox())!
+  expect(Math.abs(b.width - c.width)).toBeLessThan(1)
+  expect(Math.abs(b.height - (7 * 96) / 25.4)).toBeLessThan(2)
+  expect(Math.abs(b.y - c.y)).toBeLessThan(1)
+  expect(qr.y).toBeGreaterThanOrEqual(b.y + b.height)
+  expect(qr.y + qr.height).toBeLessThanOrEqual(c.y + c.height)
+  expect(Math.abs(c.height - (54 * 96) / 25.4)).toBeLessThan(2)
+}
+
+for (const [label, color] of BANDS) {
+  test(`the ${label} card has a ${color} band with the type name in print view`, async ({ page }) => {
+    await register(page, 'Maria Santos', 'Barangay Secretary', label)
+    await page.emulateMedia({ media: 'print' })
+    await expectBand(page, label, color)
+  })
+}
+
+test('a reissued card shows the type band, and a 40-character text still fits under it', async ({ page }) => {
+  await register(page, 'Maria Cristina Magdalena Dela Cruz Sant', 'Barangay Health Worker Coordinator YYYY', 'BHW')
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'New card' }).click()
+  await page.getByLabel('Reason').fill('Lost card')
+  await page.getByRole('dialog').getByRole('button', { name: 'New card' }).click()
+  await page.emulateMedia({ media: 'print' })
+  await expectBand(page, 'BHW', 'rgb(107, 63, 160)')
+  const band = (await page.getByTestId('card-band').boundingBox())!
+  const text = (await page.getByTestId('card-text').boundingBox())!
+  expect(text.y).toBeGreaterThanOrEqual(band.y + band.height)
+})

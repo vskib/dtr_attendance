@@ -150,18 +150,30 @@ dialog .actions { justify-content: flex-end; margin-top: 26px; }
 .hint { color: var(--muted); }
 .id-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 3mm;
+  flex-direction: column;
   width: 85.6mm;
   height: 54mm;
-  padding: 3mm;
-  border-top: 3mm solid var(--brick);
   border-radius: 3mm;
   outline: 1px solid #aaa49e;
   background: #fff;
+  overflow: hidden;
   overflow-wrap: anywhere;
 }
+/* 7 mm band; the type name is printed too, so it reads on a black-and-white print */
+.card-band {
+  flex: 0 0 7mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.card-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 3mm; padding: 0 3mm; }
 .id-card h3 { font-size: 17px; letter-spacing: -0.02em; }
 .id-card p { margin-top: 6px; font-size: 14px; }
 .card-text { flex: 1; min-width: 0; }

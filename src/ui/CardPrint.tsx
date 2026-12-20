@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import QRCode from 'qrcode'
 import type { Person } from '../core/db'
 import { Printer } from './icons'
+import { typeColor, typeLabel } from './types'
 
 /** The ID card: name, position and a QR that holds only the token. The temporary PIN shows on screen, never in print.
  * `children` are more buttons beside Print. Print is left out when there is no QR to print. */
@@ -31,11 +32,16 @@ export function CardPrint(props: { person: Person; token: string; tempPin?: stri
           </p>
         ) : (
           <div className="id-card" data-testid="id-card">
-            <div className="card-text" data-testid="card-text">
-              <h3>{person.name}</h3>
-              <p>{person.position}</p>
+            <div className="card-band" data-testid="card-band" style={{ backgroundColor: typeColor(person.personType) }}>
+              {typeLabel(person.personType)}
             </div>
-            <div className="qr" role="img" aria-label={`QR code for ${person.name}`} dangerouslySetInnerHTML={{ __html: qr }} />
+            <div className="card-body">
+              <div className="card-text" data-testid="card-text">
+                <h3>{person.name}</h3>
+                <p>{person.position}</p>
+              </div>
+              <div className="qr" role="img" aria-label={`QR code for ${person.name}`} dangerouslySetInnerHTML={{ __html: qr }} />
+            </div>
           </div>
         )}
         {tempPin && <TempPin pin={tempPin} />}
