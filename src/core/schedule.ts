@@ -22,9 +22,12 @@ export function dutyProblem(duty: Duty): string | null {
   if (blocks.length < 1 || blocks.length > 2) return 'duty needs one or two blocks of time'
   for (const b of blocks) {
     if (!TIME.test(b.start) || !TIME.test(b.end)) return 'enter each time as hours and minutes, such as 08:00'
-    if (b.end <= b.start) return 'each end time must be after its start time'
   }
-  if (blocks.length === 2 && blocks[1].start < blocks[0].end) return 'the two blocks of time overlap'
+  if (blocks[blocks.length - 1].end <= blocks[0].start) return 'each end time must be after its start time'
+  // the duty as a whole is fine, so what is wrong is the break between the two blocks
+  if (blocks.some((b) => b.end <= b.start) || (blocks.length === 2 && blocks[1].start < blocks[0].end)) {
+    return 'the break must end after it starts and fit inside the duty hours'
+  }
   return null
 }
 
@@ -122,10 +125,24 @@ export async function dutyOn(db: AppDb, personId: string, date: string): Promise
 
 export interface UpcomingSchedule { personId: string; from: string }
 
-/** Every later start date saved for these people, after the given date: oldest first, each date once per person. */
+const sameWeek = (a: Week, b: Week) => {
+  const text = (w: Week) => w.map((duty) => (duty ? duty.map((b) => `${b.start}-${b.end}`).join() : 'off')).join(';')
+  return text(a) === text(b)
+}
+
+/** The dates after the given one on which a different week starts for these people: oldest first, each once per person. */
 export async function upcomingSchedules(db: AppDb, personIds: string[], date: string): Promise<UpcomingSchedule[]> {
   requireDate(date)
-  const rows = await db.schedules.where('personId').anyOf(personIds).filter((r) => r.from > date).toArray()
-  const found = new Map(rows.map((r) => [`${r.personId} ${r.from}`, { personId: r.personId, from: r.from }]))
-  return [...found.values()].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0))
+  const rows = await db.schedules.where('personId').anyOf(personIds).toArray()
+  // by start date, and on a tie the one saved last at the end, as it is the one that counts
+  rows.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : (a.seq ?? 0) - (b.seq ?? 0)))
+  const inForce = new Map<string, Week>()
+  const found: UpcomingSchedule[] = []
+  rows.forEach((r, i) => {
+    if (rows.slice(i + 1).some((s) => s.personId === r.personId && s.from === r.from)) return // replaced
+    const before = inForce.get(r.personId) ?? DEFAULT_WEEK
+    if (r.from > date && !sameWeek(r.week, before)) found.push({ personId: r.personId, from: r.from })
+    inForce.set(r.personId, r.week)
+  })
+  return found
 }

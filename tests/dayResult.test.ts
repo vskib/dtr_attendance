@@ -77,9 +77,11 @@ test('a scan on a regular day whose duty was taken off is off schedule and not m
     .toEqual({ status: 'present', lateMin: 0, earlyMin: 0, missing: [], offSchedule: true })
 })
 
-test('missing scans are listed for past dates only', () => {
+test('missing scans are listed as soon as the duty is over', () => {
   expect(result(regular(split), [['am_in', '08:00']]).missing).toEqual(['am_out', 'pm_in', 'pm_out'])
-  expect(result(regular(split), [['am_in', '08:00']], ph('23:00')).missing).toEqual([])
+  expect(result(regular(split), [['am_in', '08:00']], ph('16:59:59')).missing).toEqual([])
+  expect(result(regular(split), [['am_in', '08:00']], ph('17:00')).missing).toEqual(['am_out', 'pm_in', 'pm_out'])
+  expect(result(regular(split), [['am_in', '08:00']], ph('23:00', '2026-12-20')).missing).toEqual([]) // the device clock was set back
   expect(result(regular(evening), [['pm_in', '14:00']]).missing).toEqual(['pm_out'])
 })
 

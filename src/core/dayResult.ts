@@ -24,7 +24,7 @@ export interface DayResult {
   status: 'off' | 'notYet' | 'absent' | 'present'
   lateMin: number
   earlyMin: number
-  missing: Slot[] // past dates with duty only
+  missing: Slot[] // once the day's duty is over
   offSchedule: boolean
 }
 
@@ -63,6 +63,6 @@ export function dayResult(i: { day: DayDuty; entries: Scan[]; date: string; regi
     if (arrival) result.lateMin += Math.max(0, localMinutes(new Date(arrival.atUtc)) - toMinutes(block.start))
     if (departure) result.earlyMin += Math.max(0, toMinutes(block.end) - localMinutes(new Date(departure.atUtc)))
   })
-  if (date < today) result.missing = slots.filter((s) => !filled.has(s))
+  if (over) result.missing = slots.filter((s) => !filled.has(s))
   return result
 }

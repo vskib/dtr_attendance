@@ -51,7 +51,7 @@ Builder's calls, open to change:
    - When the last time is filled, another scan is refused, as now.
 6. **Late and early.** Whole minutes, seconds ignored, no grace period.
 7. **Absent** shows once that day's duty has ended with no scans. It is never shown for the day the person was registered or earlier.
-8. **Missing scans** show only for past dates. They are not counted as minutes.
+8. **Missing scans** show as soon as that day's duty is over. They are not counted as minutes. Someone who stays late shows "Missing: PM departure" until they scan out.
 9. **Not on regular schedule** shows when the weekly schedule has no duty that day and the person either scanned or was assigned duty. It also shows when the regular duty was taken off for that date and the person scanned. If assigned, late and early are measured against the assigned hours. If not assigned, they are not measured.
 10. **Station.** After an unassigned scan on a day with no duty, the station adds "Not on your schedule today."
 

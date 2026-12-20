@@ -126,7 +126,7 @@ test('a problem is shown beside its day and nothing is saved', async ({ page }) 
   const alerts = dialog(page).getByRole('alert')
   await expect(alerts).toHaveText([
     'Each end time must be after its start time.',
-    'The two blocks of time overlap.',
+    'The break must end after it starts and fit inside the duty hours.',
     'Enter each time as hours and minutes, such as 08:00.',
   ])
   await expect(field(page, 'Wednesday start')).toBeFocused()
@@ -197,6 +197,7 @@ test('schedules already saved with a later start are shown, and follow the chose
   await page.getByRole('button', { name: 'Set schedule (3)' }).click()
   await expect(dialog(page).getByText('1 person already has a schedule that starts later.')).toBeVisible()
   await field(page, 'Applies from').fill('2027-03-01')
+  await setLateMonday(page)
   await save(page).click()
   await expect(dialog(page)).toHaveCount(0)
   await page.getByLabel('Select all').check()

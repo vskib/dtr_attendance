@@ -112,6 +112,19 @@ test('upcomingSchedules gives the start dates after a date, oldest first, each o
   expect(both.filter((u) => u.personId === b)).toEqual([{ personId: b, from: '2027-02-01' }])
 })
 
+test('upcomingSchedules leaves out a later week equal to the one in force just before it', async () => {
+  const a = await person()
+  await setSchedule(db, [a], DEFAULT_WEEK, '2027-01-04', now) // the same as having no schedule
+  await setSchedule(db, [a], afternoonWeek, '2027-02-01', now)
+  await setSchedule(db, [a], afternoonWeek, '2027-03-01', now)
+  await setSchedule(db, [a], DEFAULT_WEEK, '2027-04-05', now)
+  expect((await upcomingSchedules(db, [a], '2026-12-21')).map((u) => u.from)).toEqual(['2027-02-01', '2027-04-05'])
+  expect((await upcomingSchedules(db, [a], '2027-02-01')).map((u) => u.from)).toEqual(['2027-04-05'])
+  // on a tie the week saved last counts
+  await setSchedule(db, [a], DEFAULT_WEEK, '2027-02-01', now)
+  expect((await upcomingSchedules(db, [a], '2026-12-21')).map((u) => u.from)).toEqual(['2027-03-01', '2027-04-05'])
+})
+
 test('upcomingSchedules is empty with nothing saved and rejects a malformed date', async () => {
   const id = await person()
   expect(await upcomingSchedules(db, [id], '2026-12-21')).toEqual([])
@@ -168,7 +181,11 @@ test('dutyProblem names what is wrong', () => {
   expect(dutyProblem([{ start: '08:00', end: '12:00' }, { start: '12:00', end: '17:00' }])).toBeNull()
   expect(dutyProblem([{ start: '10:00', end: '10:00' }])).toMatch(/after/)
   expect(dutyProblem([{ start: '10:00', end: '09:00' }])).toMatch(/after/)
-  expect(dutyProblem([{ start: '08:00', end: '12:00' }, { start: '11:00', end: '17:00' }])).toMatch(/overlap/)
+  const breakProblem = 'the break must end after it starts and fit inside the duty hours'
+  expect(dutyProblem([{ start: '08:00', end: '12:00' }, { start: '11:00', end: '17:00' }])).toBe(breakProblem)
+  expect(dutyProblem([{ start: '08:00', end: '07:00' }, { start: '13:00', end: '17:00' }])).toBe(breakProblem) // starts before the duty
+  expect(dutyProblem([{ start: '08:00', end: '12:00' }, { start: '18:00', end: '17:00' }])).toBe(breakProblem) // ends after the duty
+  expect(dutyProblem([{ start: '08:00', end: '12:00' }, { start: '13:00', end: '07:00' }])).toMatch(/each end time/) // the duty itself is reversed
   expect(dutyProblem([{ start: '8:00', end: '12:00' }])).toMatch(/time/)
   expect(dutyProblem([{ start: '08:00', end: '24:00' }])).toMatch(/time/)
   expect(dutyProblem([{ start: '08:00', end: '12:60' }])).toMatch(/time/)
