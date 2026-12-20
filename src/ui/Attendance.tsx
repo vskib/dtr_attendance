@@ -15,12 +15,12 @@ type RowDialog = { kind: 'duty' | 'note' | 'times'; row: DayRow; date: string }
 type DayDialog = RowDialog | { kind: 'special'; date: string }
 
 /** Everyone's attendance on one day, starting with today. */
-export function Attendance({ db, onBusy, canEdit }: { db: AppDb; onBusy: (busy: boolean) => void; canEdit: boolean }) {
-  const [date, setDate] = useState(() => toLocalDate(new Date()))
+export function Attendance({ db, onBusy, canEdit, initialDate }: { db: AppDb; onBusy: (busy: boolean) => void; canEdit: boolean; initialDate?: string }) {
+  const [date, setDate] = useState(() => initialDate ?? toLocalDate(new Date()))
   const [typed, setTyped] = useState(date) // the date field, which can be unfinished
   const [list, setList] = useState<List | null>(null)
   const [failed, setFailed] = useState(false)
-  const chosen = useRef<string | null>(null) // null = today, whatever date that is when the list is read
+  const chosen = useRef<string | null>(initialDate ?? null) // null = today, whatever date that is when the list is read
   const latest = useRef(0)
   const title = useRef<HTMLHeadingElement>(null)
   const [category, setCategory] = useState<PersonType | 'all'>('all')

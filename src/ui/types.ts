@@ -23,7 +23,8 @@ export interface IssuedCard { person: Person; token: string }
 
 export type Screen =
   | { kind: 'list' }
-  | { kind: 'attendance' }
+  | { kind: 'attendance'; date?: string }
+  | { kind: 'exceptions' }
   | { kind: 'officers' }
   | { kind: 'approvals' }
   | { kind: 'backup' }

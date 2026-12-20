@@ -6,6 +6,7 @@ import { AddPerson } from './AddPerson'
 import { Approvals } from './Approvals'
 import { Attendance } from './Attendance'
 import { Backup } from './Backup'
+import { Exceptions } from './Exceptions'
 import { BatchPeople, BatchPrint, batchNote } from './BatchPrint'
 import { CardPrint, TempPin } from './CardPrint'
 import { DtrScreen } from './DtrScreen'
@@ -31,6 +32,7 @@ const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', 
 const TABS = [
   { kind: 'list', label: 'People', role: 'officer', Icon: Users },
   { kind: 'attendance', label: 'Attendance', role: null, Icon: CalendarCheck },
+  { kind: 'exceptions', label: 'Exceptions', role: null, Icon: TriangleAlert },
   { kind: 'dtr', label: 'DTR', role: null, Icon: FileText },
   { kind: 'approvals', label: 'Approvals', role: 'approver', Icon: ClipboardCheck },
   { kind: 'officers', label: 'Officers', role: 'approver', Icon: UserCog },
@@ -224,7 +226,9 @@ export function Officer(props: {
   } else if (screen.kind === 'backup') {
     content = <Backup db={db} onBusy={onBusy} onSecret={setSecret} />
   } else if (screen.kind === 'attendance') {
-    content = <Attendance db={db} onBusy={onBusy} canEdit={isOfficer} />
+    content = <Attendance key={screen.date} db={db} onBusy={onBusy} canEdit={isOfficer} initialDate={screen.date} />
+  } else if (screen.kind === 'exceptions') {
+    content = <Exceptions db={db} onOpen={(date) => setScreen({ kind: 'attendance', date })} />
   } else {
     content = (
       <PeopleList
