@@ -47,8 +47,8 @@ The screens are designed for tablets and laptops.
 
 1. Use only the main https address. Not `localhost`, not a preview address.
 2. Install the app first (Add to Home Screen). Open the installed app once while online.
-3. Register, print and scan in that same installed app.
-4. First check that **Print** works on the iPhone. Use a made-up person. Printing is untested on iPhone and may do nothing in the Home Screen app.
+3. First check that **Print** works on the iPhone. Use one made-up person. Printing is untested on iPhone and may do nothing in the Home Screen app.
+4. If it works, register, print and scan in that same installed app.
 5. If Print does nothing, do the whole trial in one Safari tab instead, or on the laptop.
 
 ## Test
@@ -88,4 +88,4 @@ Import the GitHub repository in Vercel and use:
 - Output directory: `dist`
 - Environment variables: none
 
-`vercel.json` only stops the browser from keeping old copies of `sw.js` and the manifest.
+`vercel.json` only stops the browser from keeping old copies of `sw.js`, `registerSW.js` and the manifest.

@@ -18,7 +18,7 @@ For the owner and whoever runs the hall station.
 - Philippine time (UTC+8) always.
 - Offline install: the app, the camera reader and the font are cached on the first visit. The app can be installed on the home screen. Updates wait until the app and every other tab of this site are closed and opened again. Reloading is not enough.
 - The app asks the browser to keep its storage. The browser may refuse.
-- Clock-ins are saved with strict durability, so a confirmed clock-in survives a power cut.
+- Clock-ins are saved with strict durability: the browser is asked to write each one to the disk before confirming it. This makes losing a confirmed clock-in in a power cut much less likely. It was not tested with a real power cut.
 - Cards have a color band and label by type: Official red, Staff blue, Tanod green, BHW purple, Other gray.
 
 ## How to run it
