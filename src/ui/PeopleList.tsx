@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import type { Person } from '../core/db'
 import { SelectionBar, type BatchPerson } from './BatchPrint'
-import { LockKeyhole, Plus, CalendarDays, IdCard, KeyRound, LockOpen, ShieldCheck, Users } from './icons'
-import { typeLabel } from './types'
+import { LockKeyhole, Plus, CalendarDays, IdCard, KeyRound, LockOpen, ShieldCheck, Users, ChevronDown } from './icons'
+import { typeColor, typeLabel } from './types'
 
 export type Row = { person: Person; locked: boolean }
 export type Dialog =
@@ -9,6 +10,12 @@ export type Dialog =
   | { kind: 'batch'; people: BatchPerson[] }
   | { kind: 'schedule'; people: BatchPerson[]; fromSelection: boolean }
   | { kind: 'check' }
+
+/** First letters of the first and last name. */
+const initials = (name: string) => {
+  const words = name.trim().split(/\s+/)
+  return `${words[0]?.[0] ?? ''}${words.length > 1 ? words[words.length - 1][0] : ''}`.toUpperCase()
+}
 
 /** The officer's list of people, with its search, selection and row buttons. */
 export function PeopleList(props: {
@@ -23,6 +30,7 @@ export function PeopleList(props: {
   onDialog: (dialog: Dialog) => void
 }) {
   const { rows, loadFailed, query, onQuery, selected, onSelect, onToggle, onAdd, onDialog } = props
+  const [open, setOpen] = useState<string | null>(null) // whose actions are showing
   const q = query.trim().toLowerCase()
   const shown = rows?.filter((r) => r.person.name.toLowerCase().includes(q)) ?? []
   const selectedPeople = () =>
@@ -62,12 +70,13 @@ export function PeopleList(props: {
           onSchedule={() => onDialog({ kind: 'schedule', people: selectedPeople(), fromSelection: true })}
         />
       )}
-      <ul>
+      <ul className="people">
         {shown.map(({ person, locked }) => (
           <li key={person.id}>
             <label className="pick">
               <input type="checkbox" aria-label={`Select ${person.name}`} checked={selected.has(person.id)} onChange={() => onToggle(person.id)} />
             </label>
+            <span className="avatar" aria-hidden="true" style={{ background: typeColor(person.personType) }}>{initials(person.name)}</span>
             <div className="who">
               <h3>
                 {person.name}
@@ -78,10 +87,14 @@ export function PeopleList(props: {
                   </span>
                 )}
               </h3>
-              <p>
-                {person.position} · {typeLabel(person.personType)}
-              </p>
+              <p>{person.position}</p>
             </div>
+            <span className="type" style={{ color: typeColor(person.personType), background: `${typeColor(person.personType)}18` }}>{typeLabel(person.personType)}</span>
+            <button type="button" className="btn" aria-label={`Manage ${person.name}`} aria-expanded={open === person.id} onClick={() => setOpen(open === person.id ? null : person.id)}>
+              Manage
+              <ChevronDown />
+            </button>
+            {open === person.id && (
             <div className="actions">
               <button
                 type="button"
@@ -107,6 +120,7 @@ export function PeopleList(props: {
                 </button>
               )}
             </div>
+            )}
           </li>
         ))}
       </ul>

@@ -11,7 +11,7 @@ import { CardPrint, TempPin } from './CardPrint'
 import { DtrScreen } from './DtrScreen'
 import { Officers } from './Officers'
 import { CheckDialog, ReasonDialog } from './Dialogs'
-import { TriangleAlert, ArrowLeft, CalendarCheck, ClipboardCheck, DatabaseBackup, FileText, LogOut, UserCog, Users } from './icons'
+import { TriangleAlert, ArrowLeft, CalendarCheck, ClipboardCheck, DatabaseBackup, FileText, LogOut, UserCog, Users, Landmark } from './icons'
 import { PeopleList, type Dialog, type Row } from './PeopleList'
 import { ScheduleDialog } from './ScheduleDialog'
 import type { Screen } from './types'
@@ -234,6 +234,10 @@ export function Officer(props: {
   return (
     <div className="officer" ref={root}>
       <div className="side no-print">
+      <div className="side-brand">
+        <Landmark size={22} />
+        Barangay Banga
+      </div>
       <div className="subbar no-print">
         <strong>{actor ? actor.name : 'Officer'}</strong>
         <div className="actions">

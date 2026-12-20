@@ -426,6 +426,51 @@ main > .panel.signin { margin: auto; }
   .toolbar + label { max-width: none; }
 }
 
+/* dark green menu and person list */
+header { background: #173428; border: 0; color: #fff; }
+header .brand span, header .btn.link { color: #fff; }
+header .btn.link:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+header .clock div { color: #cfe0d8; border-color: #3d6350; }
+header :focus-visible, .side :focus-visible { outline-color: var(--sun); }
+main:has(.officer) > header { display: none; }
+.side-brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; font-weight: 700; font-size: 17px; white-space: nowrap; }
+.tabs { background: none; }
+.tabs .btn { color: #b9cdc3; background: none; }
+.tabs .btn:hover:not(:disabled) { background: #23483a; }
+.tabs .btn[aria-current], .tabs .btn[aria-current]:hover:not(:disabled) { background: #2a5440; color: #fff; }
+.tabs .btn[aria-current] svg { color: #fff; }
+.content > .panel { background: none; border: 0; box-shadow: none; padding: 0; }
+.toolbar + label { max-width: none; }
+.people { border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.people:empty { display: none; }
+.admin .people li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; padding: 10px 14px; border: 0; border-top: 1px solid var(--line); }
+.admin .people li:first-child { border-top: 0; }
+.people .who { flex: 1 1 140px; min-width: 0; }
+.people h3 { font-size: 16px; letter-spacing: 0; }
+.people p { margin: 0; font-size: 14px; }
+.people .actions { flex-basis: 100%; justify-content: flex-end; }
+.avatar { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; color: #fff; font-size: 14px; font-weight: 700; }
+.type { padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+
+@media (min-width: 901px) {
+  .officer .side { background: #173428; border: 0; color: #fff; }
+  .side .subbar { border-top-color: #3d6350; }
+  .side .subbar .btn { background: none; border-color: #4d7360; color: #fff; }
+  .side .subbar .btn:hover:not(:disabled) { background: #23483a; }
+}
+@media (max-width: 900px) {
+  .side-brand { margin: 0; padding: 12px 14px; background: #173428; color: #fff; }
+  .tabs { border: 0; background: #173428; padding-bottom: 6px; }
+}
+@media (max-width: 480px) {
+  .type { display: none; } /* the initials already carry the type color */
+  .admin .people li { gap: 8px; padding: 10px; }
+  .people .pick { min-width: 28px; }
+  .people .pick input { margin: 0; }
+  .people .who { flex-basis: 0; }
+  .people li > .btn { min-width: 44px; padding: 0; gap: 0; font-size: 0; } /* the arrow alone; the label is still read out */
+}
+
 @media print {
   @page { size: 85.6mm 54mm; margin: 0; }
   html, body { height: auto; overflow: visible; background: #fff; }

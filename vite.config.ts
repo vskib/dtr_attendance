@@ -22,7 +22,7 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         scope: '/',
-        theme_color: '#1f5c45',
+        theme_color: '#173428',
         background_color: '#f5f6f4',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
