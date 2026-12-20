@@ -31,7 +31,7 @@ export function Header({ tools }: { tools?: ReactNode }) {
         <span>
           <Logo />
         </span>
-        Barangay Attendance
+        Tala Banga
       </div>
       <div className="header-tools">
         {tools}

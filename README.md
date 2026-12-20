@@ -1,4 +1,4 @@
-# Barangay Attendance (QR card + PIN)
+# Tala Banga: barangay attendance (QR card + PIN)
 
 **Not yet ready for real records.** Sign-in, approvals, the server copy and backup are built but have not been tested. Go through the [trial checklist](docs/trial-checklist.md) first.
 

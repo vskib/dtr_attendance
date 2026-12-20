@@ -17,8 +17,8 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,png,svg,woff2}'], maximumFileSizeToCacheInBytes: 3 * 1024 * 1024 },
       includeAssets: ['icon-192.png', 'icon-512.png', 'logo.png'],
       manifest: {
-        name: 'Barangay Attendance',
-        short_name: 'Attendance',
+        name: 'Tala Banga',
+        short_name: 'Tala Banga',
         display: 'standalone',
         start_url: '/',
         scope: '/',

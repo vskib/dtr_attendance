@@ -236,7 +236,7 @@ export function Officer(props: {
       <div className="side no-print">
       <div className="side-brand">
         <Logo size={40} />
-        Barangay Banga
+        Tala Banga
       </div>
       <div className="subbar no-print">
         <strong>{actor ? actor.name : 'Officer'}</strong>
