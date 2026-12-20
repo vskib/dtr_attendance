@@ -411,6 +411,31 @@ label.dtr-month { flex-direction: column; align-items: flex-start; gap: 6px; }
   .tabs .btn { flex-direction: column; justify-content: center; gap: 3px; font-size: 12px; }
 }
 
+/* full-width app layout: bars sit flush with the screen edges */
+main { max-width: none; gap: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+header { border-width: 0 0 1px; border-radius: 0; }
+main > .panel { margin: var(--gutter); border-radius: 10px; }
+main > .panel.signin { margin: auto; }
+.officer { gap: 0; grid-template-columns: 240px minmax(0, 1fr); }
+.side { border-width: 0 1px 0 0; border-radius: 0; padding: 16px 12px; }
+.content { padding: clamp(14px, 2vw, 28px); gap: 16px; }
+.content > .panel { flex: 1 0 auto; border-radius: 10px; box-shadow: 0 1px 2px rgba(24, 38, 31, 0.06); }
+.admin { padding: clamp(18px, 2vw, 32px); }
+.page-title, .officer h1 { font-size: 28px; }
+.page-title svg { width: 26px; height: 26px; }
+.btn, input, select { border-radius: 8px; }
+.tabs .btn { border-radius: 8px; }
+.toolbar + label { max-width: 420px; }
+
+@media (max-width: 900px) {
+  .officer { gap: 0; }
+  .side { padding: 0; }
+  .subbar { padding: 8px 12px; }
+  .content { padding: 0 10px 10px; gap: 10px; }
+  .tabs { border-width: 1px 0 0; border-radius: 0; }
+  .toolbar + label { max-width: none; }
+}
+
 @media print {
   @page { size: 85.6mm 54mm; margin: 0; }
   html, body { height: auto; overflow: visible; background: #fff; }
