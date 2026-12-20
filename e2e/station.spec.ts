@@ -215,6 +215,23 @@ test('a double tap on the fourth digit of the new PIN does not start the second 
   await expect(digitsEntered(page, 0)).toBeVisible()
 })
 
+test('an extra tap right after a wrong PIN is ignored, even when the check is fast', async ({ page }) => {
+  const tempPin = await registerWithTestCard(page)
+  const wrong = newPins(tempPin)[0]
+  await scanToPin(page)
+  await page.evaluate(() => {
+    SubtleCrypto.prototype.deriveBits = () => Promise.resolve(new ArrayBuffer(32)) // at once, and never the right hash
+  })
+  await tapPin(page, wrong.slice(0, 3))
+  await page.getByRole('button', { name: wrong[3], exact: true }).evaluate(async (key: HTMLButtonElement) => {
+    key.click()
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    key.click()
+  })
+  await expect(message(page, 'Wrong PIN. 2 tries left.')).toBeVisible()
+  await expect(digitsEntered(page, 0)).toBeVisible()
+})
+
 test('a failed save says "Not recorded", then returns to scanning', async ({ page }) => {
   const tempPin = await registerWithTestCard(page)
   await scanToPin(page)

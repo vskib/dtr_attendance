@@ -90,6 +90,23 @@ test('a camera that stops in use shows the message, and Try again starts it', as
   await expect(page.getByText('Ready to scan')).toBeVisible()
 })
 
+test('a video that cannot play releases the camera, and Try again opens it once', async ({ page }) => {
+  await watchCamera(page, true)
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'))
+    Object.assign(window, { restorePlay: () => (HTMLMediaElement.prototype.play = play) })
+  })
+  await page.goto('/#/')
+  await expect(message(page, NO_CAMERA)).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { streams: unknown[] }).streams.length)).toBe(1) // it did open
+  await expect.poll(() => liveTracks(page)).toBe(0)
+  await page.evaluate(() => void (window as unknown as { restorePlay: () => void }).restorePlay())
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('Ready to scan')).toBeVisible()
+  expect(await liveTracks(page)).toBe(1)
+})
+
 test('the camera is off while a PIN is asked', async ({ page }) => {
   await watchCamera(page)
   await registerWithTestCard(page)

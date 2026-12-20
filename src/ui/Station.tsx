@@ -80,8 +80,9 @@ export function Station({ db }: { db: AppDb }) {
 
   async function submitPin(current: PinScreen, entered: string) {
     const { token, step } = current
+    const pause = new Promise((resolve) => setTimeout(resolve, NEXT_STEP_MS))
     if (step.at === 'new' || (step.at === 'again' && entered !== step.newPin)) {
-      await new Promise((resolve) => setTimeout(resolve, NEXT_STEP_MS))
+      await pause
       setScreen(
         step.at === 'new'
           ? { ...current, step: { at: 'again', pin: step.pin, newPin: entered }, error: null }
@@ -92,6 +93,7 @@ export function Station({ db }: { db: AppDb }) {
     const pin = step.at === 'pin' ? entered : step.pin
     try {
       const result = await clockIn(db, step.at === 'pin' ? { token, pin } : { token, pin, newPin: entered }, () => new Date())
+      await pause
       setScreen(afterClockIn(current, pin, step.at === 'pin', result))
     } catch {
       setScreen({ kind: 'notice', notice: NOT_RECORDED })

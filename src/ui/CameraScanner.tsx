@@ -39,7 +39,14 @@ export function CameraScanner({ active, onToken, onFail }: { active: boolean; on
     let readErrors = 0
     let track: MediaStreamTrack | undefined
 
+    // qr-scanner leaves the camera on when the video fails to play, and otherwise turns it off only after a moment.
+    const releaseCamera = () => {
+      const stream = video.srcObject as MediaStream | null
+      stream?.getTracks().forEach((t) => t.stop())
+      video.srcObject = null
+    }
     const fail = () => {
+      releaseCamera()
       if (current) onFail()
     }
     const scanner = new QrScanner(video, (result) => current && onToken(result.data), {
@@ -65,8 +72,8 @@ export function CameraScanner({ active, onToken, onFail }: { active: boolean; on
       current = false
       setPlaying(false)
       track?.removeEventListener('ended', fail)
-      void scanner.pause(true) // turns the camera off now; destroy() alone waits a moment
-      scanner.destroy()
+      scanner.destroy() // also stops a camera that is still opening
+      releaseCamera()
       video.remove()
     }
   }, [active, onToken, onFail])
