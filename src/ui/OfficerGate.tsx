@@ -4,7 +4,9 @@ import { authServer } from '../cloud/supabase'
 import { setActor, type Actor } from '../core/actor'
 import type { AppDb } from '../core/db'
 import { signIn, type SignInResult } from '../core/session'
+import { LockKeyhole } from './icons'
 import { Officer, type Block } from './Officer'
+import { PasswordField } from './PasswordField'
 
 const IDLE_MS = 10 * 60_000
 const PROBLEMS: Record<Exclude<SignInResult['kind'], 'ok'>, string> = {
@@ -82,22 +84,21 @@ function SignIn({ db, onSignedIn }: { db: AppDb; onSignedIn: (actor: Actor) => v
   }
 
   return (
-    <section className="panel admin">
+    <section className="panel signin">
       <form onSubmit={submit} noValidate>
-        <h1 className="page-title">Officer sign-in</h1>
+        <div className="signin-badge">
+          <LockKeyhole size={30} />
+        </div>
+        <h1>Officer sign-in</h1>
+        <p className="lead">For officers and approvers only.</p>
         <label>
           Email
           <input ref={first} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        <label>
-          Password
-          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
+        <PasswordField label="Password" autoComplete="current-password" value={password} onChange={setPassword} />
         {problem && <p role="alert" className="field-error">{problem}</p>}
-        <div className="actions">
-          <a href="#/" className="btn">Back to station</a>
-          <button type="submit" className="btn primary" disabled={busy || !email || !password}>Sign in</button>
-        </div>
+        <button type="submit" className="btn primary" disabled={busy || !email || !password}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <a href="#/" className="btn link">Back to station</a>
       </form>
     </section>
   )

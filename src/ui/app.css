@@ -318,3 +318,24 @@ h1:focus { outline: none; }
 .dtr-preview table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
 .dtr-preview th, .dtr-preview td { border: 1px solid #d6d3d1; padding: 4px 8px; text-align: center; }
 .actions[hidden] { display: none; }
+
+/* password box with a show button */
+.password-field { display: flex; flex-direction: column; gap: 7px; margin: 24px 0; font-weight: 620; }
+.password-field label { margin: 0; }
+.password-field > div { position: relative; display: flex; }
+.password-field input { flex: 1; padding-right: 60px; }
+.password-field button { position: absolute; top: 2px; right: 2px; bottom: 2px; display: grid; place-items: center; width: 52px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.password-field button:hover { color: var(--ink); }
+
+/* officer sign-in */
+.signin { width: 100%; max-width: 480px; margin: auto; overflow: hidden; border-top: 8px solid var(--brick); }
+.signin form { display: flex; flex-direction: column; padding: clamp(26px, 4vw, 44px); }
+.signin-badge { display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 18px; border-radius: 50%; background: #fff4ee; color: var(--brick); }
+.officer .signin h1, .signin h1 { font-size: 32px; text-align: center; }
+.signin .lead { margin-top: 8px; color: var(--muted); text-align: center; }
+.signin label, .signin .password-field { margin: 20px 0 0; }
+.signin .password-field label { margin: 0; }
+.signin input { background: #faf9f7; }
+.signin .field-error { margin: 14px 0 0; }
+.signin .btn.primary { min-height: 56px; margin-top: 28px; font-size: 20px; }
+.signin .btn.link { margin-top: 8px; color: var(--muted); }

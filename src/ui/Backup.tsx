@@ -6,6 +6,7 @@ import { exportBackup, isEmptyDevice, restoreBackup, RestoreProblem } from '../c
 import type { AppDb, Person } from '../core/db'
 import { syncState, type SyncState } from '../core/sync'
 import { formatLocalTime, toLocalDate } from '../core/time'
+import { PasswordField } from './PasswordField'
 import { useAction } from './useAction'
 
 type Issued = { person: Person; tempPin: string }[]
@@ -134,10 +135,7 @@ export function Backup({ db, onBusy, onSecret }: { db: AppDb; onBusy: (busy: boo
             Station email
             <input type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
-          <label>
-            Station password
-            <input type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </label>
+          <PasswordField label="Station password" autoComplete="off" value={password} onChange={setPassword} />
           <div className="actions">
             <button type="submit" className="btn primary" disabled={busy || !email || !password}>Start uploading</button>
           </div>
