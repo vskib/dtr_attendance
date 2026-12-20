@@ -13,7 +13,7 @@ import { CardPrint, TempPin } from './CardPrint'
 import { DtrScreen } from './DtrScreen'
 import { Officers } from './Officers'
 import { CheckDialog, ReasonDialog } from './Dialogs'
-import { TriangleAlert, ArrowLeft, CalendarCheck, ClipboardCheck, DatabaseBackup, FileText, LogOut, UserCog, Users, Logo, Printer } from './icons'
+import { TriangleAlert, ArrowLeft, CalendarCheck, ClipboardCheck, DatabaseBackup, FileText, LogOut, UserCog, Users, Logo, Printer, Ellipsis } from './icons'
 import { PeopleList, type Dialog, type Row } from './PeopleList'
 import { ScheduleDialog } from './ScheduleDialog'
 import type { Screen } from './types'
@@ -30,15 +30,16 @@ const REASON_TEXT = {
 }
 const REFUSAL_TEXT = { secret: 'Press Done first. This cannot be shown again.', busy: 'Please wait until this is saved.' }
 
+// extra: behind "More" on a phone, where the bar has room for only a few
 const TABS = [
-  { kind: 'list', label: 'People', role: 'officer', Icon: Users },
-  { kind: 'attendance', label: 'Attendance', role: null, Icon: CalendarCheck },
-  { kind: 'exceptions', label: 'Exceptions', role: null, Icon: TriangleAlert },
-  { kind: 'dtr', label: 'DTR', role: null, Icon: FileText },
-  { kind: 'reports', label: 'Reports', role: null, Icon: Printer },
-  { kind: 'approvals', label: 'Approvals', role: 'approver', Icon: ClipboardCheck },
-  { kind: 'officers', label: 'Officers', role: 'approver', Icon: UserCog },
-  { kind: 'backup', label: 'Backup', role: 'officer', Icon: DatabaseBackup },
+  { kind: 'list', label: 'People', role: 'officer', Icon: Users, extra: false },
+  { kind: 'attendance', label: 'Attendance', role: null, Icon: CalendarCheck, extra: false },
+  { kind: 'exceptions', label: 'Exceptions', role: null, Icon: TriangleAlert, extra: true },
+  { kind: 'dtr', label: 'DTR', role: null, Icon: FileText, extra: false },
+  { kind: 'reports', label: 'Reports', role: null, Icon: Printer, extra: true },
+  { kind: 'approvals', label: 'Approvals', role: 'approver', Icon: ClipboardCheck, extra: false },
+  { kind: 'officers', label: 'Officers', role: 'approver', Icon: UserCog, extra: true },
+  { kind: 'backup', label: 'Backup', role: 'officer', Icon: DatabaseBackup, extra: true },
 ] as const
 
 function Done({ onDone }: { onDone: () => void }) {
@@ -59,6 +60,7 @@ export function Officer(props: {
   const { db, blockRef, refusals, actor, onSignOut } = props
   const isOfficer = !actor || actor.roles.includes('officer')
   const tabs = TABS.filter((t) => (actor ? !t.role || actor.roles.includes(t.role) : t.kind !== 'officers'))
+  const [more, setMore] = useState(false) // the phone menu's second row
   const [rows, setRows] = useState<Row[] | null>(null)
   const [showPins, setShowPins] = useState(true)
   const [query, setQuery] = useState('')
@@ -276,13 +278,17 @@ export function Officer(props: {
         </div>
       </div>
       {!secret && tabs.some((t) => t.kind === screen.kind) && (
-        <nav className="tabs" aria-label="Officer screens">
-          {tabs.map(({ kind, label, Icon }) => (
-            <button key={kind} type="button" className="btn" aria-current={screen.kind === kind ? 'page' : undefined} onClick={() => { setScreen({ kind }); void refresh() }}>
+        <nav className={more ? 'tabs open' : 'tabs'} aria-label="Officer screens">
+          {tabs.map(({ kind, label, Icon, extra }) => (
+            <button key={kind} type="button" className={extra ? 'btn extra' : 'btn'} aria-current={screen.kind === kind ? 'page' : undefined} onClick={() => { setMore(false); setScreen({ kind }); void refresh() }}>
               <Icon />
               {label}
             </button>
           ))}
+          <button type="button" className={tabs.some((t) => t.extra && t.kind === screen.kind) ? 'btn more current' : 'btn more'} aria-expanded={more} onClick={() => setMore(!more)}>
+            <Ellipsis />
+            More
+          </button>
         </nav>
       )}
       </div>

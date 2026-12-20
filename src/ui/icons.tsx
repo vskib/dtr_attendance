@@ -4,6 +4,7 @@ import {
   Users as LUsers, CalendarCheck as LCalendarCheck, CalendarDays as LCalendarDays, FileText as LFileText, FileDown as LFileDown, ClipboardCheck as LClipboardCheck, UserCog as LUserCog, DatabaseBackup as LDatabaseBackup, LogIn as LLogIn, LogOut as LLogOut, ArrowLeft as LArrowLeft, IdCard as LIdCard, KeyRound as LKeyRound, LockKeyholeOpen as LLockOpen, ShieldCheck as LShieldCheck, Download as LDownload, Upload as LUpload,
   ChevronDown as LChevronDown,
   RefreshCw as LRefreshCw,
+  Ellipsis as LEllipsis,
   Pencil as LPencil, Trash2 as LTrash,
   type LucideIcon,
 } from 'lucide-react'
@@ -44,6 +45,7 @@ export const Download = sized(LDownload, 20)
 export const Upload = sized(LUpload, 20)
 export const ChevronDown = sized(LChevronDown, 16)
 export const RefreshCw = sized(LRefreshCw, 22)
+export const Ellipsis = sized(LEllipsis, 20)
 
 /** The barangay seal, on white so it reads on the dark green. */
 export function Logo({ size = 34 }: { size?: number }) {

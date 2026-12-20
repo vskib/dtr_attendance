@@ -506,6 +506,16 @@ main:has(.officer) > header { display: none; }
 .register h3 { font-size: 16px; letter-spacing: 0; }
 .register .signature { min-width: 150px; }
 
+.tabs .more { display: none; }
+@media (max-width: 900px) {
+  .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
+  .tabs .extra { display: none; }
+  .tabs .more { display: flex; }
+  .tabs .more.current, .tabs .more[aria-expanded="true"] { background: #2a5440; color: #fff; font-weight: 700; }
+  .tabs.open .extra { display: flex; grid-row: 1; }
+  .tabs.open .btn:not(.extra) { grid-row: 2; }
+}
+
 @media print {
   .register .wide-table { overflow: visible; border: 0; margin: 2mm 0 6mm; }
   .register table { font-size: 10px; }
