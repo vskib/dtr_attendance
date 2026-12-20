@@ -37,6 +37,15 @@ Open the address that `preview` prints (usually http://localhost:4173) in Chrome
 4. Print the card at **100% scale**. The printed card should measure 85.6 x 54 mm.
 5. Go back to the station and scan the card. Enter the temporary PIN shown when the card was made, then choose a new PIN.
 
+## Print many cards at once
+
+1. On the **Officer** page, tick the people, then press **Print cards**.
+2. Check the list of names and type a reason. Everyone on the list gets a new card, and their old cards stop working. PINs stay the same.
+3. Print on **A4 paper, not Letter**, at **100% scale**. One sheet holds 10 cards, with cut lines.
+4. Check the printed cards before you press **Done**. After that, the same cards cannot be printed again. You would have to make new ones.
+
+Try it with one made-up person first. Two people with the same name and position get cards that look the same, so hand those out carefully.
+
 ## Station device
 
 Set the screen of the station device never to sleep. A sleeping screen stops the camera.
